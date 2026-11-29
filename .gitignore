@@ -1,0 +1,22 @@
+# Build outputs
+bin/
+obj/
+*.user
+*.userosscache
+*.sln.docstates
+
+# NuGet packages cache & local artifacts
+.nuget/packages/
+*.nupkg
+*.snupkg
+
+# Student local progress file (ignored from tutor repo)
+.aspnetcore-tutor.json
+
+# IDE / Editor folders
+.vscode/
+.idea/
+*.suo
+*.userprefs
+.DS_Store
+Thumbs.db
