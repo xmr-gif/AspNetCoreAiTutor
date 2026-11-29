@@ -28,7 +28,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Curriculum\**\*" />
+    <EmbeddedResource Include="Curriculum\**\*" WithCulture="false" Type="Non-Resx" />
   </ItemGroup>
 
 </Project>
