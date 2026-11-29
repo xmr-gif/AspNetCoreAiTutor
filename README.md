@@ -82,7 +82,7 @@ Once installed, the executable `aspnetcore-ai-tutor` is available on your PATH.
 ### 2. Run Directly from Source
 
 ```bash
-git clone https://github.com/example/AspNetCoreAiTutor.git
+git clone https://github.com/xmr-gif/AspNetCoreAiTutor.git
 cd AspNetCoreAiTutor
 dotnet run
 ```
