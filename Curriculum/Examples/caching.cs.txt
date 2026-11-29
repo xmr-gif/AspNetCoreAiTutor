@@ -1,0 +1,52 @@
+// ==========================================
+// Caching & Background Processing
+// ==========================================
+
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
+namespace BudgetFlow.Performance;
+
+public class CachedAnalyticsService(IMemoryCache cache, IAnalyticsService innerService) : IAnalyticsService
+{
+    private const string MonthlyReportCacheKey = "analytics_monthly_summary";
+
+    public async Task<MonthlySummaryDto> GetMonthlySummaryAsync(int year, int month, CancellationToken ct = default)
+    {
+        var key = $"{MonthlyReportCacheKey}_{year}_{month}";
+
+        return await cache.GetOrCreateAsync(key, async entry =>
+        {
+            entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10);
+            entry.SlidingExpiration = TimeSpan.FromMinutes(2);
+
+            return await innerService.GetMonthlySummaryAsync(year, month, ct);
+        }) ?? new MonthlySummaryDto();
+    }
+
+    public void InvalidateCache(int year, int month)
+    {
+        cache.Remove($"{MonthlyReportCacheKey}_{year}_{month}");
+    }
+}
+
+public class RecurringBudgetWorker(
+    IServiceScopeFactory scopeFactory,
+    ILogger<RecurringBudgetWorker> logger) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromHours(12));
+
+        while (!stoppingToken.IsCancellationRequested &&
+               await timer.WaitForNextTickAsync(stoppingToken))
+        {
+            using var scope = scopeFactory.CreateScope();
+            var service = scope.ServiceProvider.GetRequiredService<ITransactionService>();
+            logger.LogInformation("Periodic check: Scanning for over-budget categories...");
+            await service.CheckBudgetAlertsAsync(stoppingToken);
+        }
+    }
+}

@@ -1,0 +1,73 @@
+// ==========================================
+// Event-Driven Architecture & Transactional Outbox
+// ==========================================
+
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
+namespace BudgetFlow.Messaging;
+
+public record TransactionCreatedIntegrationEvent(
+    int TransactionId,
+    decimal Amount,
+    string Description,
+    DateTime OccurredOnUtc
+);
+
+public class OutboxMessage
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Type { get; set; } = string.Empty;
+    public string Content { get; set; } = string.Empty;
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime? ProcessedAtUtc { get; set; }
+    public string? Error { get; set; }
+}
+
+public class OutboxProcessorWorker(
+    IServiceScopeFactory scopeFactory,
+    ILogger<OutboxProcessorWorker> logger) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                using var scope = scopeFactory.CreateScope();
+                var db = scope.ServiceProvider.GetRequiredService<DbContext>();
+
+                var pending = await db.Set<OutboxMessage>()
+                    .Where(m => m.ProcessedAtUtc == null)
+                    .OrderBy(m => m.CreatedAtUtc)
+                    .Take(20)
+                    .ToListAsync(stoppingToken);
+
+                foreach (var message in pending)
+                {
+                    logger.LogInformation("Publishing Outbox Event {Type} (ID: {Id}) to broker...",
+                        message.Type, message.Id);
+
+                    // Simulate message bus publishing (e.g. RabbitMQ / Azure Service Bus)
+                    await Task.Delay(50, stoppingToken);
+
+                    message.ProcessedAtUtc = DateTime.UtcNow;
+                }
+
+                if (pending.Count > 0)
+                {
+                    await db.SaveChangesAsync(stoppingToken);
+                }
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Error occurred processing transactional outbox messages.");
+            }
+
+            await Task.Delay(5000, stoppingToken); // Poll interval
+        }
+    }
+}
