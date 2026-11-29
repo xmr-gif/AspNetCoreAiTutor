@@ -1,0 +1,50 @@
+// ==========================================
+// Advanced LINQ Aggregations & Projections
+// ==========================================
+
+using Microsoft.EntityFrameworkCore;
+using BudgetFlow.Infrastructure.Data;
+
+namespace BudgetFlow.Services;
+
+public record CategoryReport(string Category, decimal TotalSpent, decimal PercentageOfTotal);
+
+public class FinancialAnalyticsService(BudgetFlowDbContext db)
+{
+    public async Task<List<CategoryReport>> GetCategorySpendingReportAsync(
+        int year, int month, CancellationToken ct = default)
+    {
+        var start = new DateTime(year, month, 1);
+        var end = start.AddMonths(1);
+
+        // 1. Calculate monthly total first
+        var totalExpenses = await db.Transactions
+            .AsNoTracking()
+            .Where(t => t.IsExpense && t.Date >= start && t.Date < end)
+            .SumAsync(t => (decimal?)t.Amount, ct) ?? 0m;
+
+        if (totalExpenses == 0m) return [];
+
+        // 2. Server-side GroupBy aggregation
+        var categoryBreakdown = await db.Transactions
+            .AsNoTracking()
+            .Where(t => t.IsExpense && t.Date >= start && t.Date < end)
+            .GroupBy(t => t.Category.Name)
+            .Select(g => new
+            {
+                CategoryName = g.Key,
+                Total = g.Sum(x => x.Amount)
+            })
+            .OrderByDescending(x => x.Total)
+            .ToListAsync(ct);
+
+        // 3. Project to DTO
+        return categoryBreakdown
+            .Select(c => new CategoryReport(
+                c.CategoryName,
+                c.Total,
+                Math.Round((c.Total / totalExpenses) * 100, 2)
+            ))
+            .ToList();
+    }
+}

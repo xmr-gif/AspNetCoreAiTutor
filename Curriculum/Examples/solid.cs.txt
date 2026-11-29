@@ -1,0 +1,53 @@
+// ==========================================
+// SOLID & Clean Architecture Contracts
+// ==========================================
+
+using BudgetFlow.Infrastructure.Data;
+
+namespace BudgetFlow.Application;
+
+public record TransactionDto(int Id, string Description, decimal Amount, DateTime Date, string Category, bool IsExpense);
+public record CreateTransactionCommand(string Description, decimal Amount, DateTime Date, int CategoryId, bool IsExpense);
+
+public interface ITransactionRepository
+{
+    Task<Transaction?> GetByIdAsync(int id, CancellationToken ct = default);
+    Task<IReadOnlyList<Transaction>> GetRecentAsync(int count, CancellationToken ct = default);
+    Task AddAsync(Transaction transaction, CancellationToken ct = default);
+    Task SaveChangesAsync(CancellationToken ct = default);
+}
+
+public interface ITransactionService
+{
+    Task<TransactionDto> CreateAsync(CreateTransactionCommand command, CancellationToken ct = default);
+    Task<bool> ValidateCategoryBudgetAsync(int categoryId, decimal newAmount, CancellationToken ct = default);
+}
+
+public class TransactionService(ITransactionRepository repository) : ITransactionService
+{
+    public async Task<TransactionDto> CreateAsync(CreateTransactionCommand command, CancellationToken ct = default)
+    {
+        // Business logic & validation
+        if (command.Amount <= 0) throw new ArgumentException("Amount must be positive");
+
+        var entity = new Transaction
+        {
+            Description = command.Description,
+            Amount = command.Amount,
+            Date = command.Date,
+            CategoryId = command.CategoryId,
+            IsExpense = command.IsExpense
+        };
+
+        await repository.AddAsync(entity, ct);
+        await repository.SaveChangesAsync(ct);
+
+        return new TransactionDto(entity.Id, entity.Description, entity.Amount, entity.Date, "Category", entity.IsExpense);
+    }
+
+    public Task<bool> ValidateCategoryBudgetAsync(int categoryId, decimal newAmount, CancellationToken ct = default)
+    {
+        // Budget rule evaluation
+        return Task.FromResult(true);
+    }
+}
