@@ -1,0 +1,446 @@
+[
+  {
+    "id": "module-01",
+    "order": 1,
+    "slug": "layouts",
+    "title": "Layouts & Dashboard Architecture",
+    "description": "Master ASP.NET Core UI layout infrastructure: _ViewStart, _Layout, sections, and responsive dashboard design for BudgetFlow.",
+    "concepts": [
+      "_ViewStart.cshtml hierarchical layout resolution",
+      "_Layout.cshtml with @RenderBody() and @RenderSection()",
+      "Partial views for reusable UI components (Navbar, Sidebar)",
+      "Responsive metric dashboard cards for Personal Finance"
+    ],
+    "exerciseTitle": "Build the BudgetFlow Master Shell and Financial Summary Dashboard",
+    "exerciseGoal": "Create a clean, responsive layout shell with a navigation sidebar and a top-level financial summary dashboard showing total balance, monthly income, and monthly expenses.",
+    "expectedOutcomes": [
+      "_Layout.cshtml defines responsive shell with @RenderBody() and optional Scripts section",
+      "_ViewStart.cshtml configures default layout reference",
+      "Dashboard view displays metrics: Total Balance, Monthly Income, Monthly Expense",
+      "Navigation links present for Dashboard, Transactions, and Settings"
+    ],
+    "hints": [
+      {
+        "level": 1,
+        "description": "Consider how ASP.NET Core views discover their master template. Where does `_ViewStart.cshtml` sit in the directory tree, and what single line of Razor syntax does it need?"
+      },
+      {
+        "level": 2,
+        "description": "In `_Layout.cshtml`, render the main content slot using `@RenderBody()`. If your dashboard needs page-specific JavaScript (such as chart libraries), add `@await RenderSectionAsync(\"Scripts\", required: false)` right before the closing `</body>` tag."
+      },
+      {
+        "level": 3,
+        "description": "Create `Views/Shared/_Layout.cshtml` with standard HTML5 boilerplate and a grid container. In `_ViewStart.cshtml`, set `Layout = \"_Layout\";`. In your `Index.cshtml`, display three metric cards styled with CSS grid or flexbox."
+      }
+    ],
+    "contentPath": "Curriculum/Modules/module-01.md",
+    "exampleTopic": "layouts"
+  },
+  {
+    "id": "module-02",
+    "order": 2,
+    "slug": "forms",
+    "title": "Forms, Model Binding & Validation",
+    "description": "Implement strongly-typed data capture with Tag Helpers, Data Annotations, and ModelState validation for financial transactions.",
+    "concepts": [
+      "Strongly typed ViewModels (TransactionCreateViewModel)",
+      "ASP.NET Core Tag Helpers (asp-for, asp-validation-for, asp-action)",
+      "Data Annotations ([Required], [Range], [StringLength], [DataType])",
+      "Server-side validation flow with ModelState.IsValid"
+    ],
+    "exerciseTitle": "Create the Add Transaction Form with Robust Server Validation",
+    "exerciseGoal": "Build a form to record income and expenses with amount, category, date, and description, ensuring invalid data is rejected with user-friendly error messages.",
+    "expectedOutcomes": [
+      "TransactionCreateViewModel with [Required] and [Range(0.01, ...)] data annotations",
+      "Razor form utilizing asp-for and asp-validation-for tag helpers",
+      "Controller / Page action checking ModelState.IsValid before persisting",
+      "Failed validation re-renders the form with error messages preserved"
+    ],
+    "hints": [
+      {
+        "level": 1,
+        "description": "Always validate financial inputs on the server. Never rely exclusively on client-side HTML5 attributes. What property on Controller / PageModel exposes validation status?"
+      },
+      {
+        "level": 2,
+        "description": "Use `ModelState.IsValid`. If `false`, immediately return `View(model)` without redirecting so that tag helpers can display the validation messages."
+      },
+      {
+        "level": 3,
+        "description": "Decorate `Amount` with `[Range(0.01, 1_000_000, ErrorMessage = \"Amount must be positive\")]` and `Description` with `[Required]`. In the view, use `<span asp-validation-for=\"Amount\" class=\"text-danger\"></span>`."
+      }
+    ],
+    "contentPath": "Curriculum/Modules/module-02.md",
+    "exampleTopic": "forms"
+  },
+  {
+    "id": "module-03",
+    "order": 3,
+    "slug": "state",
+    "title": "State Management & Post-Redirect-Get",
+    "description": "Manage user session state, flash messages across redirects with TempData, and user preferences with secure Cookies.",
+    "concepts": [
+      "Post-Redirect-Get (PRG) pattern to avoid duplicate submissions",
+      "TempData for flash notifications across redirects",
+      "Session state configuration and serialization",
+      "Secure HTTP-only cookies for user preferences (currency, theme)"
+    ],
+    "exerciseTitle": "Implement Post-Redirect-Get and User Currency Preferences",
+    "exerciseGoal": "Refactor transaction creation to follow the PRG pattern with a TempData success alert, and allow users to select and store their preferred currency (USD, EUR, GBP) in a cookie.",
+    "expectedOutcomes": [
+      "POST action redirects to GET (Index or Details) after successful creation",
+      "TempData[\"SuccessMessage\"] used to display flash notification on redirect",
+      "Currency preference cookie stored with HttpOnly and SameSite attributes",
+      "Dashboard and transaction lists format currency according to stored preference"
+    ],
+    "hints": [
+      {
+        "level": 1,
+        "description": "Why does hitting F5 after a POST submit the transaction again? How does returning a RedirectToAction solve this problem?"
+      },
+      {
+        "level": 2,
+        "description": "TempData preserves data across a single redirect. Set `TempData[\"Success\"] = \"Transaction added!\";` before returning `RedirectToAction(nameof(Index))`. In `_Layout` or `Index.cshtml`, check `if (TempData.ContainsKey(\"Success\"))`."
+      },
+      {
+        "level": 3,
+        "description": "To store currency: `Response.Cookies.Append(\"BudgetFlow_Currency\", currency, new CookieOptions { HttpOnly = true, Expires = DateTimeOffset.UtcNow.AddYears(1), SameSite = SameSiteMode.Lax });`."
+      }
+    ],
+    "contentPath": "Curriculum/Modules/module-03.md",
+    "exampleTopic": "state"
+  },
+  {
+    "id": "module-04",
+    "order": 4,
+    "slug": "filters",
+    "title": "Middleware & Action Filters",
+    "description": "Intercept HTTP requests and responses using custom ASP.NET Core Middleware and Action Filters for logging, timing, and security headers.",
+    "concepts": [
+      "ASP.NET Core request pipeline and terminal vs branching middleware",
+      "Custom RequestTimingMiddleware to monitor API / page response latency",
+      "Action Filters for cross-cutting validation and audit trails",
+      "Security headers middleware (X-Content-Type-Options, Content-Security-Policy)"
+    ],
+    "exerciseTitle": "Build Latency Tracking Middleware and Audit Action Filter",
+    "exerciseGoal": "Implement a custom middleware that measures execution time and adds an 'X-Response-Time-Ms' header, plus an Action Filter that logs financial mutations for audit compliance.",
+    "expectedOutcomes": [
+      "RequestTimingMiddleware registered in the pipeline via app.UseMiddleware<RequestTimingMiddleware>()",
+      "Response header 'X-Response-Time-Ms' appended to outgoing responses",
+      "AuditLoggingActionFilter logs controller, action, user, and timestamp on mutating operations",
+      "Pipeline handles exceptions gracefully without leaking sensitive stack traces"
+    ],
+    "hints": [
+      {
+        "level": 1,
+        "description": "Middleware wraps the `RequestDelegate next`. Where should you start the stopwatch, and where should you stop it and append headers?"
+      },
+      {
+        "level": 2,
+        "description": "Headers must be attached before response streaming starts! Use `context.Response.OnStarting(async () => { ... })` to safely write the header before the response body begins sending."
+      },
+      {
+        "level": 3,
+        "description": "Create a class with `public async Task InvokeAsync(HttpContext context, RequestDelegate next)`. Use `var sw = Stopwatch.StartNew(); context.Response.OnStarting(() => { sw.Stop(); context.Response.Headers[\"X-Response-Time-Ms\"] = sw.ElapsedMilliseconds.ToString(); return Task.CompletedTask; }); await next(context);`."
+      }
+    ],
+    "contentPath": "Curriculum/Modules/module-04.md",
+    "exampleTopic": "filters"
+  },
+  {
+    "id": "module-05",
+    "order": 5,
+    "slug": "efcore",
+    "title": "Data Access with EF Core & Migrations",
+    "description": "Entity Framework Core Code-First design: DbContext, fluent API configurations, indexes, and reproducible database migrations.",
+    "concepts": [
+      "DbContext and DbSet<T> architecture",
+      "Fluent API entity configuration (IEntityTypeConfiguration<T>)",
+      "Database migrations workflow (dotnet ef migrations add)",
+      "Relationship mapping: One-to-many between Categories and Transactions"
+    ],
+    "exerciseTitle": "Design BudgetFlowDbContext with Migrations and Seed Data",
+    "exerciseGoal": "Configure EF Core with SQLite or PostgreSQL, configure Transaction and Category entities with proper constraints and indexes, and apply migrations.",
+    "expectedOutcomes": [
+      "BudgetFlowDbContext with DbSet<Transaction> and DbSet<Category>",
+      "Entity configurations specifying decimal precision (18,2) and foreign keys",
+      "Initial migration generated and applied",
+      "Seed data providing standard expense categories (Groceries, Rent, Utilities, Salary)"
+    ],
+    "hints": [
+      {
+        "level": 1,
+        "description": "Always configure decimal precision for currency amounts in EF Core to avoid truncation warnings."
+      },
+      {
+        "level": 2,
+        "description": "Implement `IEntityTypeConfiguration<Transaction>` and use `builder.Property(t => t.Amount).HasPrecision(18, 2);`."
+      },
+      {
+        "level": 3,
+        "description": "In `Program.cs`: `builder.Services.AddDbContext<BudgetFlowDbContext>(opt => opt.UseSqlite(connectionString));`. Use `builder.ApplyConfigurationsFromAssembly(typeof(BudgetFlowDbContext).Assembly);`."
+      }
+    ],
+    "contentPath": "Curriculum/Modules/module-05.md",
+    "exampleTopic": "efcore"
+  },
+  {
+    "id": "module-06",
+    "order": 6,
+    "slug": "linq",
+    "title": "Advanced LINQ Queries & Aggregations",
+    "description": "Craft high-performance LINQ queries with projections, grouping, date filtering, and server-side aggregation for financial reporting.",
+    "concepts": [
+      "IQueryable vs IEnumerable deferred execution and SQL translation",
+      "Projections via .Select() to prevent over-fetching columns",
+      "Server-side GroupBy for category breakdown and monthly aggregates",
+      "AsNoTracking() for read-only query performance"
+    ],
+    "exerciseTitle": "Build Financial Analytics Engine with LINQ Grouping and Projections",
+    "exerciseGoal": "Write queries that calculate total spending per category for a given month, monthly net savings, and highest spending category, translated to clean SQL.",
+    "expectedOutcomes": [
+      "Query using GroupBy and Sum to return spending by category",
+      "AsNoTracking() applied on all analytical read queries",
+      "Date range filtering based on user-selected month and year",
+      "DTO projection returning category name, total amount, and percentage of total"
+    ],
+    "hints": [
+      {
+        "level": 1,
+        "description": "Why should analytical queries use `AsNoTracking()`? What does EF Core change tracking do when you only need to read data?"
+      },
+      {
+        "level": 2,
+        "description": "Filter by date before grouping: `query.Where(t => t.Date >= start && t.Date <= end).GroupBy(t => t.Category.Name).Select(g => new CategorySpendingDto(g.Key, g.Sum(x => x.Amount)))`."
+      },
+      {
+        "level": 3,
+        "description": "Ensure the query translates to SQL: test the generated SQL with logger or console. Avoid calling client-side C# methods inside `.Where()` or `.Select()` that EF Core cannot translate."
+      }
+    ],
+    "contentPath": "Curriculum/Modules/module-06.md",
+    "exampleTopic": "linq"
+  },
+  {
+    "id": "module-07",
+    "order": 7,
+    "slug": "pagination",
+    "title": "Pagination, Sorting & Filtering",
+    "description": "Build an enterprise-grade reusable PaginatedList<T> pattern with dynamic sorting and server-side filtering.",
+    "concepts": [
+      "Skip and Take for server-side SQL OFFSET / FETCH",
+      "Reusable generic PaginatedList<T> class with PageIndex and TotalPages",
+      "Safe dynamic sorting using expression trees or pattern matching",
+      "Filter criteria encapsulation in query objects"
+    ],
+    "exerciseTitle": "Implement Server-Side Paginated Transaction History with Sorting",
+    "exerciseGoal": "Create a reusable PaginatedList<T> that queries transactions with page number, page size, sort order (date, amount, category), and text search.",
+    "expectedOutcomes": [
+      "Generic PaginatedList<T> with HasPreviousPage, HasNextPage, TotalPages",
+      "Asynchronous CreateAsync factory method executing CountAsync and Skip/Take",
+      "Safe column sorting preventing SQL injection or unexpected property names",
+      "UI rendering pagination controls (Previous, Next, page numbers)"
+    ],
+    "hints": [
+      {
+        "level": 1,
+        "description": "To calculate total pages: `(int)Math.Ceiling(count / (double)pageSize)`. Be sure to cast to double before division!"
+      },
+      {
+        "level": 2,
+        "description": "Never paginate in memory after calling `.ToList()`. Apply `.Skip((pageIndex - 1) * pageSize).Take(pageSize)` directly on the `IQueryable` before executing."
+      },
+      {
+        "level": 3,
+        "description": "Implement `public static async Task<PaginatedList<T>> CreateAsync(IQueryable<T> source, int pageIndex, int pageSize) { var count = await source.CountAsync(); var items = await source.Skip((pageIndex - 1) * pageSize).Take(pageSize).ToListAsync(); return new PaginatedList<T>(items, count, pageIndex, pageSize); }`."
+      }
+    ],
+    "contentPath": "Curriculum/Modules/module-07.md",
+    "exampleTopic": "pagination"
+  },
+  {
+    "id": "module-08",
+    "order": 8,
+    "slug": "solid",
+    "title": "SOLID Principles & Clean Architecture",
+    "description": "Refactor application logic using the Repository Pattern, Service Layer, and Dependency Injection lifetimes (Transient, Scoped, Singleton).",
+    "concepts": [
+      "Single Responsibility & Dependency Inversion in ASP.NET Core",
+      "Repository pattern: ITransactionRepository vs EF Core abstraction",
+      "Service Layer encapsulating financial business rules (e.g. BudgetAlertService)",
+      "DI Lifetimes: Transient vs Scoped vs Singleton pitfalls (captive dependencies)"
+    ],
+    "exerciseTitle": "Decouple BudgetFlow into Domain, Application, and Infrastructure Layers",
+    "exerciseGoal": "Extract business validation into a dedicated `ITransactionService`, isolate data persistence behind `ITransactionRepository`, and configure proper DI scopes.",
+    "expectedOutcomes": [
+      "ITransactionRepository interface and EF Core implementation decoupled from controllers",
+      "ITransactionService implementing business rules (e.g. budget threshold checks)",
+      "Services registered in DI container with AddScoped lifetime",
+      "Controllers / endpoints receive interfaces exclusively via constructor injection"
+    ],
+    "hints": [
+      {
+        "level": 1,
+        "description": "Controllers should be thin coordinators. They should not contain database queries or financial rule logic."
+      },
+      {
+        "level": 2,
+        "description": "What happens if a Singleton service injects a Scoped DbContext? This is a 'captive dependency' and will cause concurrency bugs. Use Scoped for DbContext and Repository."
+      },
+      {
+        "level": 3,
+        "description": "Register in `Program.cs`: `builder.Services.AddScoped<ITransactionRepository, TransactionRepository>(); builder.Services.AddScoped<ITransactionService, TransactionService>();`. Inject `ITransactionService` in your controller."
+      }
+    ],
+    "contentPath": "Curriculum/Modules/module-08.md",
+    "exampleTopic": "solid"
+  },
+  {
+    "id": "module-09",
+    "order": 9,
+    "slug": "webapi",
+    "title": "RESTful Web APIs & Minimal APIs",
+    "description": "Build high-throughput RESTful HTTP services using ASP.NET Core Minimal APIs, typed results, DTO mapping, and OpenAPI documentation.",
+    "concepts": [
+      "Minimal APIs vs Controller-based APIs in .NET 10",
+      "TypedResults (Results.Ok, Results.Created, Results.NotFound, Results.ValidationProblem)",
+      "DTO records and clean mapping avoiding entity exposure",
+      "Route groups (app.MapGroup) and OpenAPI / Swagger specification"
+    ],
+    "exerciseTitle": "Expose BudgetFlow REST API with Minimal APIs and Route Groups",
+    "exerciseGoal": "Create a versioned API `/api/v1/transactions` supporting GET (paginated), GET by id, POST, and DELETE with appropriate HTTP status codes and DTOs.",
+    "expectedOutcomes": [
+      "app.MapGroup(\"/api/v1/transactions\") defining clean HTTP endpoints",
+      "Endpoints return TypedResults with accurate HTTP 200, 201, 400, 404 status codes",
+      "POST endpoint returns CreatedAtRoute with Location header pointing to resource",
+      "OpenAPI metadata documented with .WithTags() and .WithSummary()"
+    ],
+    "hints": [
+      {
+        "level": 1,
+        "description": "Never expose your EF Core entity classes directly in API requests and responses. Why? It couples your database schema to public contracts."
+      },
+      {
+        "level": 2,
+        "description": "Use `TypedResults.Created($\"/api/v1/transactions/{created.Id}\", created)` for 201 Created responses."
+      },
+      {
+        "level": 3,
+        "description": "Organize endpoints using an extension method: `public static RouteGroupBuilder MapTransactionApi(this RouteGroupBuilder group) { group.MapGet(\"/\", ...); group.MapPost(\"/\", ...); return group; }`."
+      }
+    ],
+    "contentPath": "Curriculum/Modules/module-09.md",
+    "exampleTopic": "webapi"
+  },
+  {
+    "id": "module-10",
+    "order": 10,
+    "slug": "jwt",
+    "title": "Authentication & Authorization with JWT",
+    "description": "Secure BudgetFlow with ASP.NET Core Identity, JWT Bearer tokens, Claims-based authorization, and refresh token flows.",
+    "concepts": [
+      "ASP.NET Core Authentication & Authorization middleware order",
+      "JWT Bearer token issuance with HMAC-SHA256 signature",
+      "ClaimsPrincipal and custom claims (UserId, Role, SpendingLimit)",
+      "Securing endpoints with [Authorize] and policy-based authorization"
+    ],
+    "exerciseTitle": "Implement JWT Auth Service and Protect Financial Endpoints",
+    "exerciseGoal": "Build a token generation service with user login, attach JWT Bearer authentication to the pipeline, and ensure users can only access their own transactions.",
+    "expectedOutcomes": [
+      "JwtBearer authentication configured in Program.cs with TokenValidationParameters",
+      "ITokenService issuing signed JWT with Subject, Email, and expiration",
+      "/api/v1/transactions endpoints protected with [Authorize] / .RequireAuthorization()",
+      "Queries automatically scoped to the authenticated user's ClaimTypes.NameIdentifier"
+    ],
+    "hints": [
+      {
+        "level": 1,
+        "description": "In `Program.cs`, the order of middleware is vital: `app.UseAuthentication()` must strictly precede `app.UseAuthorization()`."
+      },
+      {
+        "level": 2,
+        "description": "Extract the current user id inside endpoints using `ClaimsPrincipal user`: `var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);`."
+      },
+      {
+        "level": 3,
+        "description": "Configure token validation: `builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options => { options.TokenValidationParameters = new TokenValidationParameters { ValidateIssuer = true, ValidateAudience = true, ValidateLifetime = true, ValidateIssuerSigningKey = true, ValidIssuer = jwtSettings.Issuer, ValidAudience = jwtSettings.Audience, IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.Key)) }; });`."
+      }
+    ],
+    "contentPath": "Curriculum/Modules/module-10.md",
+    "exampleTopic": "jwt"
+  },
+  {
+    "id": "module-11",
+    "order": 11,
+    "slug": "caching",
+    "title": "Caching & Background Processing",
+    "description": "Optimize read performance with IMemoryCache & Distributed Cache, and implement BackgroundService workers for recurring budget alerts.",
+    "concepts": [
+      "In-memory caching with IMemoryCache and cache invalidation strategies",
+      "Distributed caching concepts with IDistributedCache (Redis ready)",
+      "BackgroundService and IHostedService for asynchronous jobs",
+      "Scoped service resolution inside singleton background workers (IServiceScopeFactory)"
+    ],
+    "exerciseTitle": "Implement Budget Summary Cache and Daily Recurring Overspending Worker",
+    "exerciseGoal": "Cache monthly dashboard summary calculations for 5 minutes with proactive invalidation on new transactions, and create a BackgroundService that checks for budget overspending.",
+    "expectedOutcomes": [
+      "IMemoryCache used with GetOrCreateAsync and sliding/absolute expiration",
+      "Cache eviction triggered when new transactions or updates occur",
+      "DailyBudgetAlertWorker extending BackgroundService with PeriodicTimer",
+      "Background worker properly creates an IServiceScope to resolve scoped repositories"
+    ],
+    "hints": [
+      {
+        "level": 1,
+        "description": "Can a `BackgroundService` (a singleton) directly inject `BudgetFlowDbContext` (scoped)? What happens if you try?"
+      },
+      {
+        "level": 2,
+        "description": "Inject `IServiceScopeFactory` into the background worker. Inside `ExecuteAsync`, create a scope: `using var scope = _scopeFactory.CreateScope(); var service = scope.ServiceProvider.GetRequiredService<ITransactionService>();`."
+      },
+      {
+        "level": 3,
+        "description": "Use `PeriodicTimer(TimeSpan.FromHours(24))` in a `while (await timer.WaitForNextTickAsync(stoppingToken))` loop for clean, async-safe background scheduling."
+      }
+    ],
+    "contentPath": "Curriculum/Modules/module-11.md",
+    "exampleTopic": "caching"
+  },
+  {
+    "id": "module-12",
+    "order": 12,
+    "slug": "microservices",
+    "title": "Microservices & Event-Driven Architecture",
+    "description": "Deconstruct monolithic architecture into event-driven services using asynchronous messaging, the Outbox pattern, and resilient HTTP clients.",
+    "concepts": [
+      "Domain events vs Integration events (TransactionCreatedIntegrationEvent)",
+      "Asynchronous message brokering concepts (RabbitMQ / Azure Service Bus)",
+      "The Transactional Outbox Pattern for guaranteed delivery without two-phase commit",
+      "Resilient HTTP communication with IHttpClientFactory and Polly retry policies"
+    ],
+    "exerciseTitle": "Implement Event Publishing and the Transactional Outbox Pattern",
+    "exerciseGoal": "When a large transaction is recorded in BudgetFlow, publish a `TransactionCreatedEvent` via an Outbox table, processed by an outbox dispatcher to simulate notifying an external Audit service.",
+    "expectedOutcomes": [
+      "TransactionCreatedEvent integration event defined as immutable record",
+      "OutboxMessage entity persisted in the same database transaction as the financial record",
+      "OutboxProcessor background service reading unprocessed messages and marking them processed",
+      "Resilient IHttpClientFactory setup with retry policy for external service integration"
+    ],
+    "hints": [
+      {
+        "level": 1,
+        "description": "Why is it dangerous to publish a message directly over the network inside an open database transaction? What if the message is sent but the DB commit fails?"
+      },
+      {
+        "level": 2,
+        "description": "The Transactional Outbox pattern writes the event into an `OutboxMessages` table in the same local DB transaction. A background worker polls or listens for new outbox records, dispatches them, and marks them as processed."
+      },
+      {
+        "level": 3,
+        "description": "Define `record OutboxMessage(Guid Id, string EventType, string Payload, DateTime OccurredOnUtc, DateTime? ProcessedOnUtc);`. Save it via `dbContext.OutboxMessages.Add(...)` alongside `dbContext.Transactions.Add(...)` inside `await dbContext.SaveChangesAsync()`."
+      }
+    ],
+    "contentPath": "Curriculum/Modules/module-12.md",
+    "exampleTopic": "microservices"
+  }
+]

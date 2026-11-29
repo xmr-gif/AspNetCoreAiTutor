@@ -1,0 +1,52 @@
+// ==========================================
+// ASP.NET Core Middleware & Action Filters
+// ==========================================
+
+using System.Diagnostics;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.Extensions.Logging;
+
+namespace BudgetFlow.Infrastructure;
+
+// 1. Performance timing middleware (attaches header before streaming starts)
+public class RequestTimingMiddleware(RequestDelegate next, ILogger<RequestTimingMiddleware> logger)
+{
+    public async Task InvokeAsync(HttpContext context)
+    {
+        var stopwatch = Stopwatch.StartNew();
+
+        context.Response.OnStarting(() =>
+        {
+            stopwatch.Stop();
+            var elapsedMs = stopwatch.ElapsedMilliseconds;
+            context.Response.Headers["X-Response-Time-Ms"] = elapsedMs.ToString();
+
+            if (elapsedMs > 500)
+            {
+                logger.LogWarning("Slow request detected: {Path} took {ElapsedMs} ms",
+                    context.Request.Path, elapsedMs);
+            }
+
+            return Task.CompletedTask;
+        });
+
+        await next(context);
+    }
+}
+
+// 2. Audit logging action filter for financial operations
+public class AuditLogActionFilter(ILogger<AuditLogActionFilter> logger) : ActionFilterAttribute
+{
+    public override void OnActionExecuting(ActionExecutingContext context)
+    {
+        var actionName = context.ActionDescriptor.DisplayName;
+        var method = context.HttpContext.Request.Method;
+        var user = context.HttpContext.User.Identity?.Name ?? "Anonymous";
+
+        logger.LogInformation("AUDIT [{Timestamp}]: User '{User}' executing {Method} on {Action}",
+            DateTime.UtcNow, user, method, actionName);
+
+        base.OnActionExecuting(context);
+    }
+}
