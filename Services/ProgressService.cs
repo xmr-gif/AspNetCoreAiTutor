@@ -11,11 +11,12 @@ public interface IProgressService
     void RecordHintUsed(string moduleId);
     void SetCurrentModule(string moduleId);
     string GetProgressSummary(int totalModules);
+    void ResetProgress();
 }
 
 public class ProgressService : IProgressService
 {
-    private const string ProgressFileName = ".aspnetcore-tutor.json";
+    public const string ProgressFileName = ".aspnetcore-tutor.json";
     private static readonly object FileLock = new();
 
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -30,7 +31,7 @@ public class ProgressService : IProgressService
     public ProgressService(string? customPath = null)
     {
         _progressFilePath = string.IsNullOrWhiteSpace(customPath)
-            ? Path.Combine(Directory.GetCurrentDirectory(), ProgressFileName)
+            ? ResolveProgressFilePath()
             : customPath;
 
         _currentProgress = LoadFromFile();
@@ -116,6 +117,15 @@ public class ProgressService : IProgressService
         }
     }
 
+    public void ResetProgress()
+    {
+        lock (FileLock)
+        {
+            _currentProgress = new StudentProgress();
+            SaveToFile(_currentProgress);
+        }
+    }
+
     private void EnsureModuleRecord(string moduleId)
     {
         if (!_currentProgress.Modules.ContainsKey(moduleId))
@@ -126,6 +136,28 @@ public class ProgressService : IProgressService
                 Status = ModuleStatus.NotStarted
             };
         }
+    }
+
+    private static string ResolveProgressFilePath()
+    {
+        try
+        {
+            // Search upward from the current directory for an existing .aspnetcore-tutor.json
+            var dir = new DirectoryInfo(Directory.GetCurrentDirectory());
+            while (dir != null)
+            {
+                var candidate = Path.Combine(dir.FullName, ProgressFileName);
+                if (File.Exists(candidate))
+                {
+                    return candidate;
+                }
+                dir = dir.Parent;
+            }
+        }
+        catch { }
+
+        // Default to current working directory
+        return Path.Combine(Directory.GetCurrentDirectory(), ProgressFileName);
     }
 
     private StudentProgress LoadFromFile()
