@@ -1,0 +1,56 @@
+// ==========================================
+// Entity Framework Core Code-First Setup
+// ==========================================
+
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace BudgetFlow.Infrastructure.Data;
+
+public class Transaction
+{
+    public int Id { get; set; }
+    public string Description { get; set; } = string.Empty;
+    public decimal Amount { get; set; }
+    public DateTime Date { get; set; }
+    public bool IsExpense { get; set; }
+
+    public int CategoryId { get; set; }
+    public Category Category { get; set; } = null!;
+}
+
+public class Category
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string Icon { get; set; } = "tag";
+    public ICollection<Transaction> Transactions { get; set; } = new List<Transaction>();
+}
+
+public class TransactionConfiguration : IEntityTypeConfiguration<Transaction>
+{
+    public void Configure(EntityTypeBuilder<Transaction> builder)
+    {
+        builder.HasKey(t => t.Id);
+        builder.Property(t => t.Description).IsRequired().HasMaxLength(150);
+        builder.Property(t => t.Amount).HasPrecision(18, 2);
+        builder.HasIndex(t => t.Date);
+
+        builder.HasOne(t => t.Category)
+               .WithMany(c => c.Transactions)
+               .HasForeignKey(t => t.CategoryId)
+               .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class BudgetFlowDbContext(DbContextOptions<BudgetFlowDbContext> options) : DbContext(options)
+{
+    public DbSet<Transaction> Transactions => Set<Transaction>();
+    public DbSet<Category> Categories => Set<Category>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(BudgetFlowDbContext).Assembly);
+    }
+}
