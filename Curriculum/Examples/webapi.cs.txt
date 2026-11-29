@@ -1,0 +1,58 @@
+// ==========================================
+// ASP.NET Core Minimal APIs with Route Groups
+// ==========================================
+
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+
+namespace BudgetFlow.Api;
+
+public record TransactionResponse(int Id, string Description, decimal Amount, DateTime Date);
+public record CreateTransactionRequest(string Description, decimal Amount, DateTime Date, int CategoryId);
+
+public static class TransactionApiExtensions
+{
+    public static RouteGroupBuilder MapTransactionApi(this RouteGroupBuilder group)
+    {
+        // GET /api/v1/transactions
+        group.MapGet("/", async (ITransactionRepository repo, int page = 1, int size = 20) =>
+        {
+            var results = await repo.GetPaginatedAsync(page, size);
+            return TypedResults.Ok(results);
+        })
+        .WithName("GetTransactions")
+        .WithSummary("List paginated transactions");
+
+        // GET /api/v1/transactions/{id:int}
+        group.MapGet("/{id:int}", async (int id, ITransactionRepository repo) =>
+        {
+            var item = await repo.GetByIdAsync(id);
+            return item is not null
+                ? TypedResults.Ok(new TransactionResponse(item.Id, item.Description, item.Amount, item.Date))
+                : (IResult)TypedResults.NotFound();
+        })
+        .WithName("GetTransactionById");
+
+        // POST /api/v1/transactions
+        group.MapPost("/", async (CreateTransactionRequest req, ITransactionService service) =>
+        {
+            var created = await service.CreateAsync(req);
+            return TypedResults.Created($"/api/v1/transactions/{created.Id}", created);
+        })
+        .WithName("CreateTransaction");
+
+        // DELETE /api/v1/transactions/{id:int}
+        group.MapDelete("/{id:int}", async (int id, ITransactionRepository repo) =>
+        {
+            var exists = await repo.GetByIdAsync(id);
+            if (exists is null) return TypedResults.NotFound();
+
+            await repo.DeleteAsync(id);
+            return TypedResults.NoContent();
+        })
+        .WithName("DeleteTransaction");
+
+        return group;
+    }
+}
