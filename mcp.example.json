@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json.schemastore.org/mcp-settings.json",
+  "mcpServers": {
+    "aspnetcore-ai-tutor": {
+      "command": "aspnetcore-ai-tutor",
+      "args": []
+    },
+    "aspnetcore-ai-tutor-dotnet": {
+      "command": "dotnet",
+      "args": [
+        "/path/to/AspNetCoreAiTutor/bin/Release/net10.0/AspNetCoreAiTutor.dll"
+      ]
+    },
+    "aspnetcore-ai-tutor-remote-http": {
+      "url": "http://localhost:5000/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_OPTIONAL_API_KEY"
+      }
+    }
+  }
+}
