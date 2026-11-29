@@ -1,0 +1,98 @@
+# Module 2: Forms, Model Binding & Validation
+
+Welcome to **Module 2** of BudgetFlow! Financial applications require strict input validation to avoid corruption, negative values where not permitted, and bad data.
+
+---
+
+## 1. Concept: Model Binding & Validation
+
+ASP.NET Core binds incoming HTTP request data (form fields, query strings, route data) directly to C# models.
+
+1. **Tag Helpers**:
+   - `asp-for`: Couples an HTML input to a model property (sets `id`, `name`, and current value).
+   - `asp-validation-for`: Renders property-level validation error messages.
+   - `asp-validation-summary`: Displays top-level or model-level errors.
+2. **Data Annotations**:
+   Decorate ViewModel properties with validation rules:
+   - `[Required(ErrorMessage = "Description is required")]`
+   - `[Range(0.01, 1_000_000, ErrorMessage = "Amount must be greater than zero")]`
+   - `[DataType(DataType.Date)]`
+3. **Server Validation**:
+   Never trust the client alone. In your action:
+   ```csharp
+   if (!ModelState.IsValid)
+   {
+       return View(model); // Re-renders the form with user inputs and errors!
+   }
+   ```
+
+---
+
+## 2. Small Example: Transaction ViewModel & Form
+
+```csharp
+// Models/TransactionCreateViewModel.cs
+using System.ComponentModel.DataAnnotations;
+
+public record TransactionCreateViewModel
+{
+    [Required(ErrorMessage = "Please provide a description")]
+    [StringLength(100, ErrorMessage = "Description cannot exceed 100 characters")]
+    public string Description { get; init; } = string.Empty;
+
+    [Required]
+    [Range(0.01, 1_000_000, ErrorMessage = "Amount must be between 0.01 and 1,000,000")]
+    public decimal Amount { get; init; }
+
+    [Required]
+    public string Category { get; init; } = "General";
+
+    [Required]
+    [DataType(DataType.Date)]
+    public DateTime Date { get; init; } = DateTime.Today;
+
+    public bool IsExpense { get; init; } = true;
+}
+```
+
+```html
+<!-- Views/Transactions/Create.cshtml -->
+@model TransactionCreateViewModel
+
+<h2>Record New Transaction</h2>
+
+<form asp-action="Create" method="post" class="space-y-4">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="form-group">
+        <label asp-for="Description"></label>
+        <input asp-for="Description" class="form-control" />
+        <span asp-validation-for="Description" class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Amount"></label>
+        <input asp-for="Amount" class="form-control" type="number" step="0.01" />
+        <span asp-validation-for="Amount" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Save Transaction</button>
+</form>
+```
+
+---
+
+## 3. The BudgetFlow Exercise
+
+1. Create a `TransactionCreateViewModel` with validation attributes for Description, Amount, Category, and Date.
+2. Build the `Create.cshtml` view using Tag Helpers (`asp-for`, `asp-validation-for`).
+3. Implement the `[HttpPost]` action in your controller (or Razor Page handler):
+   - Check `ModelState.IsValid`.
+   - If invalid, return the view with the model.
+   - If valid, store the transaction (in memory for now) and redirect.
+
+---
+
+## 4. Verification
+
+Submit your code or run in your project, then call `check_exercise(moduleId: "module-02")`.

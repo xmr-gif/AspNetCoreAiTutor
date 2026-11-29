@@ -1,0 +1,49 @@
+// ==========================================
+// ASP.NET Core State Management: PRG & Cookies
+// ==========================================
+
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+
+namespace BudgetFlow.Controllers;
+
+public class TransactionsController : Controller
+{
+    // Post-Redirect-Get pattern with TempData flash notification
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult Create(TransactionCreateViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        // Save transaction to storage
+        // _repository.Add(model.ToEntity());
+
+        // TempData lives across exactly one redirect
+        TempData["StatusMessage"] = $"Success: Added {model.Description} ({model.Amount:C})!";
+        TempData["StatusType"] = "success";
+
+        // Safe redirect to prevent duplicate submissions on browser refresh
+        return RedirectToAction(nameof(Index));
+    }
+
+    // Persisting user currency preference in an HTTP-only cookie
+    [HttpPost]
+    public IActionResult UpdateCurrencyPreference(string currencyCode)
+    {
+        var cookieOptions = new CookieOptions
+        {
+            HttpOnly = true,
+            SameSite = SameSiteMode.Lax,
+            Expires = DateTimeOffset.UtcNow.AddYears(1),
+            IsEssential = true
+        };
+
+        Response.Cookies.Append("BudgetFlow_Currency", currencyCode, cookieOptions);
+
+        return RedirectToAction(nameof(Index));
+    }
+}

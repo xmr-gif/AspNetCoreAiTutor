@@ -1,0 +1,49 @@
+// ==========================================
+// ASP.NET Core Strongly-Typed Form Validation
+// ==========================================
+
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc;
+
+namespace BudgetFlow.Models;
+
+public record TransactionCreateViewModel
+{
+    [Required(ErrorMessage = "Transaction description is mandatory.")]
+    [StringLength(80, MinimumLength = 3, ErrorMessage = "Description must be between 3 and 80 characters.")]
+    public string Description { get; init; } = string.Empty;
+
+    [Required(ErrorMessage = "Please specify an amount.")]
+    [Range(0.01, 1_000_000.00, ErrorMessage = "Amount must be between $0.01 and $1,000,000.00")]
+    public decimal Amount { get; init; }
+
+    [Required(ErrorMessage = "Category is required.")]
+    public string Category { get; init; } = "Groceries";
+
+    [Required]
+    [DataType(DataType.Date)]
+    public DateTime Date { get; init; } = DateTime.Today;
+
+    public bool IsExpense { get; init; } = true;
+}
+
+// Controller handling
+public class TransactionsController : Controller
+{
+    [HttpGet]
+    public IActionResult Create() => View(new TransactionCreateViewModel());
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult Create(TransactionCreateViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            // Re-render form with validation errors preserved
+            return View(model);
+        }
+
+        // Persist transaction...
+        return RedirectToAction(nameof(Index));
+    }
+}
