@@ -17,9 +17,14 @@
     <Title>ASP.NET Core AI Tutor MCP Server</Title>
     <Description>Model Context Protocol (MCP) server providing an interactive AI tutor for ASP.NET Core backend development.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>aspnetcore-ai-tutor</ToolCommandName>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="ModelContextProtocol" Version="2.4.0" />
