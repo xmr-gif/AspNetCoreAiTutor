@@ -2,11 +2,12 @@
 
 [![Target: .NET 10 LTS](https://img.shields.io/badge/.NET-10.0%20LTS-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
 [![MCP: Official SDK](https://img.shields.io/badge/MCP-ModelContextProtocol-24292e?logo=anthropic)](https://modelcontextprotocol.io/)
+[![Version: 1.0.10](https://img.shields.io/badge/version-1.0.10-green.svg)](https://github.com/xmr-gif/AspNetCoreAiTutor/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **AspNetCoreAiTutor** is an interactive AI Tutor MCP server written in C# / .NET 10 that guides software engineers through mastering enterprise ASP.NET Core backend development.
 
-Instead of writing code for you, the tutor mentors you through building a complete, incremental portfolio project — **BudgetFlow** (a personal finance tracker) — adhering to the **critical-thinking cycle**:
+Instead of writing code for you, the tutor mentors you through building a complete, incremental portfolio project — **BudgetFlow** (a personal finance tracker) — strictly adhering to the **active-learning cycle**:
 
 ```mermaid
 flowchart LR
@@ -21,53 +22,67 @@ flowchart LR
 
 ## Technology Stack
 
-- **Framework**: .NET 10 LTS (`net10.0`)
+- **Framework**: .NET 10 LTS (`net10.0`) with .NET 9 fallback support
 - **MCP SDK**: Official `ModelContextProtocol` & `ModelContextProtocol.AspNetCore`
 - **Hosting**: `Microsoft.Extensions.Hosting`
 - **Transports**:
-  - `stdio` (primary mode for IDEs like Rider, Visual Studio, Cursor, Claude Desktop)
-  - `HTTP/SSE` (for remote hosting in Docker, Azure, Railway, Fly.io)
-- **Curriculum**: Embedded Markdown and JSON resources
-- **Progress Tracking**: Local `.aspnetcore-tutor.json` in the student's project root
+  - `stdio` (Standard input/output for IDEs like JetBrains Rider, Cursor, VS Code, Visual Studio, Claude Desktop)
+  - `HTTP/SSE` (Server-Sent Events for containerized cloud deployments)
+- **Curriculum**: Embedded Markdown and JSON resources compiled directly into the binary
+- **Progress Tracking**: Local `.aspnetcore-tutor.json` state machine in the student's project root
 
 ---
 
 ## Core Tools Reference
 
-The server exposes 7 core tools conforming to the MCP specification:
+The server exposes 7 core tools conforming to the Model Context Protocol specification:
 
 | Tool | Description | Parameters |
 | :--- | :--- | :--- |
 | `start_tutor` | Initializes session, loads tutor persona, BudgetFlow overview, and student progress | *none* |
 | `get_module` | Returns full conceptual explanation, architecture, code sample, and hands-on exercise | `moduleId` *(e.g. `"module-01"`, `"1"`, or `"layouts"`)* |
-| `get_example` | Returns idiomatic C# / ASP.NET Core reference code for a requested topic | `topic` *(e.g. `"layouts"`, `"efcore"`, `"jwt"`, `"webapi"`)* |
+| `get_example` | Returns idiomatic C# / ASP.NET Core reference code for a requested topic | `topic` *(e.g. `"layouts"`, `"solid"`, `"adonet"`, `"jwt"`, `"webapi"`, `"deployment"`)* |
 | `check_exercise` | Validates student code or workspace against expected outcomes and advances progress | `moduleId`, `code` *(optional)*, `notes` *(optional)*, `project_path` *(optional)* |
 | `get_hint` | Delivers progressive hints (Level 1: Nudge, Level 2: Architecture, Level 3: Code) | `moduleId`, `level` *(1, 2, or 3)* |
-| `list_modules` | Displays the complete 12-module learning path with completion badges and active module | *none* |
+| `list_modules` | Displays the complete 13-module learning path with completion badges and active module | *none* |
 | `set_experience_level` | Adapts explanations and guidance depth (`Beginner`, `Intermediate`, `Advanced`) | `level` |
 
 ---
 
-## BudgetFlow Curriculum Roadmap
+## BudgetFlow Curriculum Roadmap (13 Modules)
 
-The curriculum guides students through 12 incremental modules from UI layouts to microservices:
+The curriculum guides students step-by-step from fundamental architecture to production cloud deployment:
 
-1. **Layouts & Dashboard Architecture** – Razor layout hierarchy, `_ViewStart`, `_Layout`, sections, responsive financial summary dashboard.
-2. **Forms, Model Binding & Validation** – Strongly typed ViewModels, Tag Helpers, Data Annotations, and `ModelState.IsValid`.
-3. **State Management & Post-Redirect-Get** – PRG pattern to prevent duplicate transactions, `TempData`, and secure cookie preferences.
-4. **Middleware & Action Filters** – Request pipeline mechanics, latency measurement middleware, audit trail action filters.
-5. **Data Access with EF Core & Migrations** – Code-First `DbContext`, Fluent API mappings, decimal precision, SQLite/PostgreSQL migrations.
-6. **Advanced LINQ Queries & Aggregations** – Server-side `GroupBy`, `Sum`, `AsNoTracking()`, category spending breakdown and savings rate.
-7. **Pagination, Sorting & Filtering** – Reusable generic `PaginatedList<T>`, SQL `Skip`/`Take`, safe dynamic sorting.
-8. **SOLID Principles & Clean Architecture** – Decoupling layers with Repository and Service patterns, avoiding captive DI dependencies.
-9. **RESTful Web APIs & Minimal APIs** – High-performance Minimal APIs, route groups (`/api/v1/transactions`), `TypedResults`, DTO projections.
-10. **Authentication & Authorization with JWT** – Identity integration, HMAC-SHA256 token issuance, claims-based authorization, multi-tenant user scoping.
-11. **Caching & Background Processing** – `IMemoryCache` with proactive eviction, recurring `BackgroundService` with `PeriodicTimer` and scoped factories.
-12. **Microservices & Event-Driven Architecture** – Domain events vs Integration events, Transactional Outbox pattern, resilient HTTP clients.
+1. **Layouts & Dashboard Architecture**  
+   `_ViewStart.cshtml` layout resolution, `_Layout.cshtml`, `@RenderBody()`, `@RenderSection()`, and responsive financial summary metric cards.
+2. **Forms, Model Binding, Validation & DTO Architecture**  
+   Strongly typed ViewModels, Tag Helpers, Data Annotations, `ModelState.IsValid`, `IFormFile` file upload handling, and the Senior Architect DTO story (preventing over-posting attacks).
+3. **State Management & Post-Redirect-Get**  
+   Post-Redirect-Get (PRG) pattern to eliminate duplicate form submissions, `TempData`, `ISession`, and secure HTTP-only cookies.
+4. **Middleware, Action Filters & Clean Program.cs**  
+   Request pipeline mechanics, latency measurement middleware, audit trail action filters, **"Soulager Program.cs"** via `IServiceCollection` extension methods in `Extensions/`, global exception handling middleware, and HTTP response caching/compression.
+5. **Data Access: ADO.NET, SQL Injection Defense & EF Core**  
+   ADO.NET connected mode (`SqlConnection`, `SqlCommand`, `SqlDataReader`) vs SQL Injection defense via parameterized queries (`@Param`), Code-First EF Core relationships (1-1, 1-N, N-N with join entity payload), and Optimistic Concurrency with `[Timestamp]` byte arrays.
+6. **Advanced LINQ Queries, Delegates & Aggregations**  
+   C# function pointers and delegates (`Func`, `Action`, `Predicate`), Lambdas vs Expression Trees (`Expression<Func<T, bool>>`), `.AsNoTracking()`, and server-side `GroupBy` financial aggregations.
+7. **Pagination, Sorting & Dynamic Partial Views**  
+   Razor Partial Views (`_TransactionTablePartial.cshtml`), dynamic AJAX updates via JavaScript `fetch()`, dynamic cascading dropdowns without full page reloads, and generic `PaginatedList<T>`.
+8. **SOLID Principles & Clean Architecture**  
+   Uncle Bob's clean architecture rules, SRP (Tom & Jerry analogy, decomposing God controllers), OCP (privilege cards, polymorphic sports engines), LSP (Barbara Liskov definition, Penguin flying exception paradox), ISP (Zoo animals/plants walking paradox, 3-in-1 printer), and DIP (Car with Diesel/Gasoline `IMoteur` constructor injection).
+9. **RESTful Web APIs, Status Codes & Minimal APIs**  
+   The 6 REST architectural constraints, exact HTTP verb semantics, status codes (200 OK, 201 Created with `Location` header, 204 NoContent, 400 BadRequest, 404 NotFound, 409 Conflict), RFC 7807 `ProblemDetails`, CORS configuration, and Minimal APIs (`TypedResults`) vs `[ApiController]`.
+10. **Authentication & Authorization with JWT**  
+    Why distributed systems require stateless JWTs, JWT internal cryptographic anatomy (`Header.Payload.Signature` Base64Url), defending against the infamous `alg: "none"` security flaw, payload security rules, client storage tradeoffs (`HttpOnly` cookie vs `localStorage`), and `TokenValidationParameters`.
+11. **Caching & Background Processing**  
+    `IMemoryCache` with LRU eviction algorithms, `IDistributedCache` for multi-instance scaling, and recurring `BackgroundService` with `IServiceScopeFactory`.
+12. **Microservices, API Gateway (YARP) & Event-Driven Architecture**  
+    Monolith to Microservices decomposition, API Gateway with **YARP (Yet Another Reverse Proxy)**, Routes and Clusters configuration in `appsettings.json`, **Centralized Token Offloading** injecting downstream `X-User-Id` headers, real IP forwarding (`X-Forwarded-For`), and the Transactional Outbox pattern.
+13. **Production Deployment, Docker & Cloud Hosting**  
+    Multi-stage Docker builds (`sdk` build stage vs slim non-root `USER app` runtime image), port `8080` configuration (`ASPNETCORE_HTTP_PORTS`), cloud secrets via environment variables (`ConnectionStrings__DefaultConnection`), safe production database migration strategies (idempotent SQL scripts / migration bundles vs multi-replica startup deadlocks), health checks (`/healthz/live` & `/healthz/ready`), and GitHub Actions CI/CD automation.
 
 ---
 
-## Installation & Quick Start
+## Installation & Setup
 
 ### ⚡ Option A: Instant 1-Line Installer (Recommended)
 
@@ -83,30 +98,33 @@ curl -fsSL https://raw.githubusercontent.com/xmr-gif/AspNetCoreAiTutor/main/inst
 irm https://raw.githubusercontent.com/xmr-gif/AspNetCoreAiTutor/main/install.ps1 | iex
 ```
 
-This installs the tool and automatically generates `mcp.json` tailored for your IDE.
+*What this does:*
+1. Installs or updates the global .NET tool `AspNetCoreAiTutor`.
+2. Automatically detects your workspace and generates/updates `mcp.json` tailored for your IDE.
 
 ---
 
 ### 📦 Option B: .NET Global Tool + Auto-Init
 
 ```bash
-# 1. Install global tool
-dotnet tool install -g AspNetCoreAiTutor
+# 1. Install or update the global tool
+dotnet tool install -g AspNetCoreAiTutor || dotnet tool update -g AspNetCoreAiTutor
 
-# 2. In your project directory, run init to generate mcp.json
+# 2. In your project directory, generate IDE configuration:
 aspnetcore-ai-tutor init
 ```
 
-Flags for `init`:
-- `aspnetcore-ai-tutor init --cursor`: Also configures `.cursor/mcp.json`.
-- `aspnetcore-ai-tutor init --vscode`: Also configures `.vscode/mcp.json`.
-- `aspnetcore-ai-tutor init --claude`: Also configures Claude Desktop app.
+**Flags for `init`:**
+- `aspnetcore-ai-tutor init`: Creates `mcp.json` in project root (auto-discovered by Rider and Cursor).
+- `aspnetcore-ai-tutor init --cursor`: Generates/updates `.cursor/mcp.json`.
+- `aspnetcore-ai-tutor init --vscode`: Generates/updates `.vscode/mcp.json`.
+- `aspnetcore-ai-tutor init --claude`: Generates Claude Desktop configuration.
 
 ---
 
-### 🛠️ Option C: Local Tool-Manifest (No PATH Setup Required)
+### 🛠️ Option C: Local Tool-Manifest (No Global PATH Required)
 
-If you prefer not altering your global PATH:
+If you prefer keeping tools strictly local to your repository:
 
 ```bash
 dotnet new tool-manifest
@@ -116,18 +134,21 @@ dotnet tool run aspnetcore-ai-tutor init
 
 ---
 
-### 🐳 Option D: Docker Container (Remote / Cloud Hosting)
-
-Run the containerized HTTP/SSE server:
+### 💻 Option D: Building from Source (Local Development)
 
 ```bash
-docker build -t aspnetcore-ai-tutor .
-docker run -p 5000:5000 -e MCP_API_KEY="your-secret-key" aspnetcore-ai-tutor
-```
+# 1. Clone repository
+git clone https://github.com/xmr-gif/AspNetCoreAiTutor.git
+cd AspNetCoreAiTutor
 
-Test the health endpoint:
-```bash
-curl http://localhost:5000/health
+# 2. Build and pack release package
+dotnet build -c Release
+dotnet pack -c Release --no-build -o ./nupkg
+
+# 3. Install locally
+dotnet tool install -g --add-source ./nupkg AspNetCoreAiTutor
+# Or update existing:
+dotnet tool update -g --add-source ./nupkg AspNetCoreAiTutor
 ```
 
 ---
@@ -135,31 +156,41 @@ curl http://localhost:5000/health
 ## IDE Setup Guides
 
 ### 1. JetBrains Rider
-Rider supports MCP servers under AI Assistant / Tools settings:
+Rider supports Model Context Protocol (MCP) servers with zero manual JSON editing:
 
-1. Navigate to **Settings** (or **Preferences**) → **Tools** → **AI Assistant** → **MCP Servers** (or **Model Context Protocol**).
-2. Click **Add (+) New MCP Server**.
-3. Configure the command:
+1. **Automatic Discovery**: If your project contains `mcp.json` (created by `aspnetcore-ai-tutor init`), Rider detects it automatically.
+2. **Manual Configuration**:
+   - Go to **Settings** (or **Preferences**) → **Tools** → **AI Assistant** → **MCP Servers** (or **Model Context Protocol**).
+   - Click **Add (+) New MCP Server**.
+   - Set **Command**: `aspnetcore-ai-tutor` (or full path `~/.dotnet/tools/aspnetcore-ai-tutor`).
+   - Set **Arguments**: *(leave empty)*.
+3. > **Smooth UX Tip**: In Rider's MCP settings, enable **"Always allow"** / **"Trust this server"** so the AI assistant executes verification and curriculum tools seamlessly without prompting you on every turn.
+
+---
+
+### 2. Cursor
+Cursor supports MCP out of the box:
+
+1. Open **Cursor Settings** → **Features** → **MCP** → **Add New MCP Server**:
+   - **Name**: `aspnetcore-ai-tutor`
+   - **Type**: `command` (stdio)
+   - **Command**: `aspnetcore-ai-tutor`
+2. Or ensure `.cursor/mcp.json` contains:
    ```json
    {
-     "aspnetcore-ai-tutor": {
-       "command": "aspnetcore-ai-tutor",
-       "args": []
+     "mcpServers": {
+       "aspnetcore-ai-tutor": {
+         "command": "aspnetcore-ai-tutor",
+         "args": []
+       }
      }
    }
    ```
-   *(Or if running the DLL directly)*:
-   ```json
-   {
-     "aspnetcore-ai-tutor": {
-       "command": "dotnet",
-       "args": ["/path/to/AspNetCoreAiTutor/bin/Release/net10.0/AspNetCoreAiTutor.dll"]
-     }
-   }
-   ```
 
-### 2. Visual Studio (2022 / 2025)
-Configure in `mcp.json` (or via GitHub Copilot Chat MCP extension settings):
+---
+
+### 3. Visual Studio Code & Visual Studio (2022 / 2025)
+Add to `.vscode/mcp.json` in your workspace:
 
 ```json
 {
@@ -172,23 +203,7 @@ Configure in `mcp.json` (or via GitHub Copilot Chat MCP extension settings):
 }
 ```
 
-### 3. Cursor & VS Code
-In Cursor: **Cursor Settings** → **Features** → **MCP** → **Add New MCP Server**:
-- **Name**: `aspnetcore-ai-tutor`
-- **Type**: `command` (stdio)
-- **Command**: `aspnetcore-ai-tutor`
-
-In `~/.cursor/mcp.json` or `.vscode/mcp.json`:
-```json
-{
-  "mcpServers": {
-    "aspnetcore-ai-tutor": {
-      "command": "aspnetcore-ai-tutor",
-      "args": []
-    }
-  }
-}
-```
+---
 
 ### 4. Claude Desktop
 Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) or `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
@@ -206,49 +221,14 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS)
 
 ---
 
-## Publishing as a .NET Global Tool
+## Starting a Tutoring Session
 
-To package and publish to NuGet:
-
-```bash
-# 1. Pack the project
-dotnet pack -c Release -o ./nupkg
-
-# 2. Push to NuGet
-dotnet nuget push ./nupkg/AspNetCoreAiTutor.1.0.0.nupkg --api-key YOUR_NUGET_API_KEY --source https://api.nuget.org/v3/index.json
-```
-
----
-
-## Progress Tracking (`.aspnetcore-tutor.json`)
-
-When a student works in their project directory, the tutor maintains progress in `.aspnetcore-tutor.json`:
-
-```json
-{
-  "ExperienceLevel": 0,
-  "CurrentModuleId": "module-01",
-  "StartedAt": "2026-11-29T19:45:00Z",
-  "LastActiveAt": "2026-11-29T19:55:00Z",
-  "Modules": {
-    "module-01": {
-      "ModuleId": "module-01",
-      "Status": 2,
-      "HintsUsed": 0,
-      "StartedAt": "2026-11-29T19:46:00Z",
-      "CompletedAt": "2026-11-29T19:54:00Z",
-      "Notes": "Built master shell and responsive dashboard cards."
-    }
-  }
-}
-```
-
----
-
-## Getting Started as a Student
-
-In your favorite IDE with the MCP server configured, start by telling your AI assistant:
+Once your MCP server is connected, open your AI chat assistant in your IDE and say:
 
 > *"Start the ASP.NET Core tutor"*
 
-The tutor will initialize `start_tutor`, introduce BudgetFlow, assess your experience level, and guide you through Module 1!
+The tutor will:
+1. Initialize via `start_tutor`.
+2. Inspect your current project directory.
+3. Review your completed modules in `.aspnetcore-tutor.json`.
+4. Walk you through concepts, provide architecture blueprints, give hands-on exercises, and verify your implementation!

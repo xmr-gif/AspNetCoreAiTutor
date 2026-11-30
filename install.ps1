@@ -4,6 +4,11 @@ Write-Host "============================================================" -Foreg
 Write-Host "    Installing ASP.NET Core AI Tutor MCP Server (.NET 10)"   -ForegroundColor Cyan
 Write-Host "============================================================" -ForegroundColor Cyan
 
+$dotnetToolsDir = Join-Path $HOME ".dotnet\tools"
+if ((Test-Path $dotnetToolsDir) -and ($env:PATH -notlike "*$dotnetToolsDir*")) {
+    $env:PATH += ";$dotnetToolsDir"
+}
+
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
     Write-Error "Error: .NET SDK is not installed or not in PATH. Please download and install .NET 9 or 10 from https://dot.net"
     exit 1
