@@ -6,7 +6,6 @@
 [![MCP: Official SDK](https://img.shields.io/badge/MCP-ModelContextProtocol-24292e?logo=anthropic)](https://modelcontextprotocol.io/)
 [![Version: 1.0.10](https://img.shields.io/badge/version-1.0.10-green.svg)](https://github.com/xmr-gif/AspNetCoreAiTutor/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![FuGet Documentation](https://img.shields.io/badge/docs-FuGet%20Explorer-004880?logo=nuget)](https://www.fuget.org/packages/AspNetCoreAiTutor)
 
 **AspNetCoreAiTutor** is an interactive AI Tutor MCP server written in C# / .NET 10 that guides software engineers through mastering enterprise ASP.NET Core backend development.
 
@@ -36,14 +35,9 @@ flowchart LR
 
 ---
 
-## 📦 NuGet Package & Documentation Links
+## 📦 Official NuGet Package
 
-The package and its documentation are indexed across the .NET ecosystem:
-
-- 🌐 **Official NuGet Package**: [nuget.org/packages/AspNetCoreAiTutor](https://www.nuget.org/packages/AspNetCoreAiTutor)
-- 📖 **FuGet Package & API Explorer**: [fuget.org/packages/AspNetCoreAiTutor](https://www.fuget.org/packages/AspNetCoreAiTutor)
-- 🐙 **GitHub Repository & Source**: [github.com/xmr-gif/AspNetCoreAiTutor](https://github.com/xmr-gif/AspNetCoreAiTutor)
-- 🏷️ **Releases & Binary Assets**: [github.com/xmr-gif/AspNetCoreAiTutor/releases](https://github.com/xmr-gif/AspNetCoreAiTutor/releases)
+- 🌐 [nuget.org/packages/AspNetCoreAiTutor](https://www.nuget.org/packages/AspNetCoreAiTutor)
 
 ---
 
