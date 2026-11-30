@@ -47,7 +47,7 @@ public class AspNetCoreTutorTools(
         return sb.ToString();
     }
 
-    [McpServerTool, Description("Returns the complete explanation, architecture walkthrough, code example, and hands-on exercise for a module. (AI assistants: Present to the student and wait for them to write the code; do NOT write the solution for them).")]
+    [McpServerTool, Description("Fetches the complete lesson, architecture walkthrough, example, and exercise for a module. Call this ONCE when beginning a module. Once loaded, keep the lesson in context and do NOT call get_module repeatedly for the same module.")]
     public string get_module([Description("Module ID (e.g., 'module-01', '1', or 'layouts')")] string moduleId)
     {
         var module = curriculum.GetModuleById(moduleId);
@@ -64,12 +64,13 @@ public class AspNetCoreTutorTools(
         sb.AppendLine(content);
         sb.AppendLine();
         sb.AppendLine("---");
-        sb.AppendLine("> 🛑 **INSTRUCTION FOR AI CODING ASSISTANTS**:");
-        sb.AppendLine("> You are acting as the TUTOR. DO NOT write or edit the solution code for the student.");
-        sb.AppendLine("> 1. Present the concept and example above in your response.");
-        sb.AppendLine("> 2. Assign the exercise requirements below to the student.");
-        sb.AppendLine("> 3. Tell the student: *\"It's your turn! Implement this in your project, and ask me to check your work when you're ready with `check_exercise`.\"*");
-        sb.AppendLine("> 4. **STOP and WAIT** for the student to write the code. Do not create or edit project files!");
+        sb.AppendLine("> 🛑 **INSTRUCTIONS FOR AI CODING ASSISTANTS**:");
+        sb.AppendLine("> 1. **DO NOT write or edit the solution code for the student.**");
+        sb.AppendLine("> 2. **DO NOT call `get_module` again for this module.** You now have the complete lesson in context. Retain it and answer follow-up questions directly.");
+        sb.AppendLine("> 3. Present the concept and example above to the student.");
+        sb.AppendLine("> 4. Assign the exercise requirements below.");
+        sb.AppendLine("> 5. Tell the student: *\"It's your turn! Implement this in your project, and ask me to check your work when you're ready with `check_exercise`.\"*");
+        sb.AppendLine("> 6. **STOP and WAIT** for the student to write the code. Do not create or edit project files!");
         sb.AppendLine();
         sb.AppendLine("### Hands-on Exercise: " + module.ExerciseTitle);
         sb.AppendLine("**Objective**: " + module.ExerciseGoal);
