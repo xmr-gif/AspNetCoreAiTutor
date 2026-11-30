@@ -114,7 +114,8 @@ public class CurriculumService : ICurriculumService
         // Try reading known example topics
         string[] knownTopics = {
             "layouts", "forms", "state", "filters", "adonet", "efcore", "linq",
-            "pagination", "solid", "webapi", "jwt", "caching", "microservices"
+            "pagination", "solid", "webapi", "jwt", "caching", "microservices",
+            "deployment", "docker"
         };
 
         foreach (var topic in knownTopics)

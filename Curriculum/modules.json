@@ -453,5 +453,44 @@
     ],
     "contentPath": "Curriculum/Modules/module-12.md",
     "exampleTopic": "microservices"
+  },
+  {
+    "id": "module-13",
+    "order": 13,
+    "slug": "deployment",
+    "title": "Production Deployment, Docker & Cloud Hosting",
+    "description": "Deploy BudgetFlow online to production: multi-stage Docker containerization, cloud environment configuration, safe zero-downtime database migrations, health check probes, and CI/CD automation.",
+    "concepts": [
+      "Multi-stage Docker builds (SDK build stage vs hardened slim runtime image)",
+      "Non-root security (USER app) and standard ASPNETCORE_HTTP_PORTS=8080",
+      "Production configuration: Environment variables override (ConnectionStrings__DefaultConnection) and cloud secrets",
+      "Database migrations in cloud environments: Why startup migrations cause multi-instance deadlocks, and using idempotent SQL scripts / bundles",
+      "Health Checks (AddHealthChecks, MapHealthChecks) for cloud liveness and readiness probes",
+      "CI/CD automation with GitHub Actions for testing, container build, and cloud deployment"
+    ],
+    "exerciseTitle": "Containerize and Prepare BudgetFlow for Cloud Production",
+    "exerciseGoal": "Create a multi-stage Dockerfile, configure a .dockerignore, register health checks in Program.cs with a /healthz endpoint, and demonstrate production environment variable configuration.",
+    "expectedOutcomes": [
+      "Multi-stage Dockerfile with build and runtime stages, USER app, and port 8080",
+      ".dockerignore excluding bin, obj, git, and secret files",
+      "builder.Services.AddHealthChecks() and app.MapHealthChecks(\"/healthz\") configured",
+      "Environment variable mapping ConnectionStrings__DefaultConnection understood and configured"
+    ],
+    "hints": [
+      {
+        "level": 1,
+        "description": "In multi-stage Docker builds, why copy the .csproj file first before running dotnet restore? Because Docker caches layers, meaning package restore is skipped if dependencies haven't changed!"
+      },
+      {
+        "level": 2,
+        "description": "Never run dbContext.Database.Migrate() on startup in containers when scaling across multiple instances. Use dotnet ef migrations script -i or migration bundles in your pre-deploy CI/CD step."
+      },
+      {
+        "level": 3,
+        "description": "In Program.cs, add builder.Services.AddHealthChecks().AddDbContextCheck<BudgetFlowDbContext>(); and map it with app.MapHealthChecks(\"/healthz\");."
+      }
+    ],
+    "contentPath": "Curriculum/Modules/module-13.md",
+    "exampleTopic": "deployment"
   }
 ]

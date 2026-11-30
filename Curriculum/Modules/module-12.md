@@ -183,4 +183,4 @@ public async Task SaveTransactionWithOutboxAsync(BudgetFlowDbContext db, Transac
 ## 7. Verification
 
 Submit your code or run locally, then call `check_exercise(moduleId: "module-12")`.
-Congratulations on completing the entire BudgetFlow curriculum!
+Great work! Ready to take BudgetFlow live? Proceed to **Module 13: Production Deployment, Docker & Cloud Hosting**.

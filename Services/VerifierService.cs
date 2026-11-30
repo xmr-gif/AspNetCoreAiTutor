@@ -138,6 +138,10 @@ public class VerifierService : IVerifierService
             if (lowerCode.Contains("event") || lowerCode.Contains("publish") || lowerCode.Contains("consumer") || lowerCode.Contains("message") || lowerCode.Contains("outbox"))
                 return true;
         }
+        if ((lowerOutcome.Contains("docker") || lowerOutcome.Contains("container")) && (lowerCode.Contains("from ") || lowerCode.Contains("entrypoint") || lowerCode.Contains("dockerfile") || lowerCode.Contains("aspnetcore_http_ports") || lowerCode.Contains("aspnet:") || lowerCode.Contains("dotnet publish")))
+            return true;
+        if (lowerOutcome.Contains("healthcheck") && (lowerCode.Contains("addhealthchecks") || lowerCode.Contains("maphealthchecks") || lowerCode.Contains("healthcheck") || lowerCode.Contains("/healthz")))
+            return true;
 
         // Generic keyword matching: if any major key terms of the outcome are present in code
         var keywords = lowerOutcome.Split(new[] { ' ', ',', '(', ')', '.', ':', '-', '/' }, StringSplitOptions.RemoveEmptyEntries)
@@ -208,7 +212,7 @@ public class VerifierService : IVerifierService
             }
 
             var targetDir = projectDir ?? searchRoots.First();
-            var extensions = new[] { "*.cs", "*.cshtml", "*.json" };
+            var extensions = new[] { "*.cs", "*.cshtml", "*.json", "*Dockerfile*", "*.dockerignore", "*.yml", "*.yaml" };
             var candidateFiles = new List<string>();
 
             foreach (var ext in extensions)
