@@ -1,10 +1,15 @@
 // ==========================================
-// ASP.NET Core Middleware & Action Filters
+// ASP.NET Core Middleware, Filters & Clean Program.cs
 // ==========================================
 
 using System.Diagnostics;
+using System.Net;
+using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace BudgetFlow.Infrastructure;
@@ -35,7 +40,34 @@ public class RequestTimingMiddleware(RequestDelegate next, ILogger<RequestTiming
     }
 }
 
-// 2. Audit logging action filter for financial operations
+// 2. Global Exception Handling Middleware (Centralizes error reporting, avoids leaking stack traces)
+public class GlobalExceptionMiddleware(RequestDelegate next, ILogger<GlobalExceptionMiddleware> logger)
+{
+    public async Task InvokeAsync(HttpContext context)
+    {
+        try
+        {
+            await next(context);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Unhandled server error occurred: {Message}", ex.Message);
+            context.Response.ContentType = "application/json";
+            context.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
+
+            var errorResponse = new
+            {
+                StatusCode = context.Response.StatusCode,
+                Message = "An unexpected error occurred while processing your financial transaction.",
+                TraceId = context.TraceIdentifier
+            };
+
+            await context.Response.WriteAsync(JsonSerializer.Serialize(errorResponse));
+        }
+    }
+}
+
+// 3. Audit logging action filter for financial operations
 public class AuditLogActionFilter(ILogger<AuditLogActionFilter> logger) : ActionFilterAttribute
 {
     public override void OnActionExecuting(ActionExecutingContext context)
@@ -48,5 +80,24 @@ public class AuditLogActionFilter(ILogger<AuditLogActionFilter> logger) : Action
             DateTime.UtcNow, user, method, actionName);
 
         base.OnActionExecuting(context);
+    }
+}
+
+// 4. "Soulager Program.cs" - Extension methods on IServiceCollection
+public static class ServiceCollectionExtensions
+{
+    public static IServiceCollection AddBudgetFlowInfrastructure(
+        this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddScoped<AuditLogActionFilter>();
+        services.AddResponseCompression();
+        return services;
+    }
+
+    public static IApplicationBuilder UseBudgetFlowPipeline(this IApplicationBuilder app)
+    {
+        app.UseMiddleware<GlobalExceptionMiddleware>();
+        app.UseMiddleware<RequestTimingMiddleware>();
+        return app;
     }
 }

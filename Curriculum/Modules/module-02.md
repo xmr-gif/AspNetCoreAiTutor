@@ -52,8 +52,20 @@ public record TransactionCreateViewModel
     public DateTime Date { get; init; } = DateTime.Today;
 
     public bool IsExpense { get; init; } = true;
+
+    // Optional receipt upload (Module 2 bonus: File Uploads via IFormFile)
+    public IFormFile? Receipt { get; init; }
 }
 ```
+
+### File Uploads with `IFormFile` (Receipt Attachments)
+When handling file uploads in HTML forms:
+1. Always set `enctype="multipart/form-data"` on the `<form>`.
+2. Securely validate uploaded files on the server:
+   - Check file presence & size (`file.Length > 0 && file.Length <= 5 * 1024 * 1024`).
+   - Validate extensions against an allowlist (`.jpg`, `.jpeg`, `.png`, `.pdf`). Never trust the client filename!
+   - Generate a unique filename using `Guid.NewGuid() + extension` to prevent path traversal and overwriting existing files.
+   - Save via `await file.CopyToAsync(fileStream)`.
 
 ```html
 <!-- Views/Transactions/Create.cshtml -->
@@ -61,7 +73,7 @@ public record TransactionCreateViewModel
 
 <h2>Record New Transaction</h2>
 
-<form asp-action="Create" method="post" class="space-y-4">
+<form asp-action="Create" method="post" enctype="multipart/form-data" class="space-y-4">
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
     <div class="form-group">
@@ -76,6 +88,11 @@ public record TransactionCreateViewModel
         <span asp-validation-for="Amount" class="text-danger"></span>
     </div>
 
+    <div class="form-group">
+        <label asp-for="Receipt">Attach Receipt (Optional: JPG, PNG, PDF)</label>
+        <input asp-for="Receipt" class="form-control" type="file" />
+    </div>
+
     <button type="submit" class="btn btn-primary">Save Transaction</button>
 </form>
 ```
@@ -84,12 +101,12 @@ public record TransactionCreateViewModel
 
 ## 3. The BudgetFlow Exercise
 
-1. Create a `TransactionCreateViewModel` with validation attributes for Description, Amount, Category, and Date.
-2. Build the `Create.cshtml` view using Tag Helpers (`asp-for`, `asp-validation-for`).
+1. Create a `TransactionCreateViewModel` with validation attributes for Description, Amount, Category, and Date (and optional `IFormFile? Receipt`).
+2. Build the `Create.cshtml` view using Tag Helpers (`asp-for`, `asp-validation-for`, and `enctype="multipart/form-data"`).
 3. Implement the `[HttpPost]` action in your controller (or Razor Page handler):
    - Check `ModelState.IsValid`.
    - If invalid, return the view with the model.
-   - If valid, store the transaction (in memory for now) and redirect.
+   - If valid, validate receipt extension if present, store the transaction (in memory for now), and redirect.
 
 ---
 

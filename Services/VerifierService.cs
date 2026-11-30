@@ -94,6 +94,9 @@ public class VerifierService : IVerifierService
             return true;
         if (lowerOutcome.Contains("form") && (lowerCode.Contains("asp-for") || lowerCode.Contains("asp-action") || lowerCode.Contains("<form")))
             return true;
+        if ((lowerOutcome.Contains("file") || lowerOutcome.Contains("upload") || lowerOutcome.Contains("receipt")) && 
+            (lowerCode.Contains("iformfile") || lowerCode.Contains("multipart/form-data") || lowerCode.Contains("copytoasync")))
+            return true;
         if (lowerOutcome.Contains("session") && (lowerCode.Contains("isession") || lowerCode.Contains("getstring") || lowerCode.Contains("setstring") || lowerCode.Contains("session")))
             return true;
         if (lowerOutcome.Contains("tempdata") && lowerCode.Contains("tempdata"))
@@ -101,6 +104,13 @@ public class VerifierService : IVerifierService
         if (lowerOutcome.Contains("filter") && (lowerCode.Contains("actionfilter") || lowerCode.Contains("onactionexecuting") || lowerCode.Contains("ifilter")))
             return true;
         if (lowerOutcome.Contains("middleware") && (lowerCode.Contains("imiddleware") || lowerCode.Contains("usemiddleware") || lowerCode.Contains("requestdelegate") || lowerCode.Contains("app.use")))
+            return true;
+        if ((lowerOutcome.Contains("servicecollection") || lowerOutcome.Contains("program.cs")) && (lowerCode.Contains("iservicecollection") || lowerCode.Contains("iapplicationbuilder") || lowerCode.Contains("this iservicecollection") || lowerCode.Contains("services.")))
+            return true;
+        if (lowerOutcome.Contains("cors") && (lowerCode.Contains("addcors") || lowerCode.Contains("usecors") || lowerCode.Contains("withorigins") || lowerCode.Contains("allowanyorigin")))
+            return true;
+        if ((lowerOutcome.Contains("ado") || lowerOutcome.Contains("sqlcommand") || lowerOutcome.Contains("sqlconnection")) &&
+            (lowerCode.Contains("sqlconnection") || lowerCode.Contains("sqlcommand") || lowerCode.Contains("parameters.add") || lowerCode.Contains("sqldatareader") || lowerCode.Contains("sqliteconnection")))
             return true;
         if (lowerOutcome.Contains("dbcontext") && (lowerCode.Contains("dbcontext") || lowerCode.Contains("dbset<")))
             return true;
@@ -110,15 +120,22 @@ public class VerifierService : IVerifierService
             return true;
         if (lowerOutcome.Contains("solid") && (lowerCode.Contains("interface ") || lowerCode.Contains("addscoped<") || lowerCode.Contains("repository")))
             return true;
-        if (lowerOutcome.Contains("api") && (lowerCode.Contains("mapget") || lowerCode.Contains("mappost") || lowerCode.Contains("apicontroller") || lowerCode.Contains("httpget")))
+        if (lowerOutcome.Contains("problemdetails") && (lowerCode.Contains("problemdetails") || lowerCode.Contains("validationproblem") || lowerCode.Contains("typedresults") || lowerCode.Contains("createdataction")))
             return true;
-        if (lowerOutcome.Contains("jwt") && (lowerCode.Contains("jwtbearer") || lowerCode.Contains("authorize") || lowerCode.Contains("symmetricsecuritykey") || lowerCode.Contains("claimsidentity")))
+        if (lowerOutcome.Contains("api") && (lowerCode.Contains("mapget") || lowerCode.Contains("mappost") || lowerCode.Contains("apicontroller") || lowerCode.Contains("httpget") || lowerCode.Contains("httpput") || lowerCode.Contains("httpdelete")))
             return true;
-        if (lowerOutcome.Contains("cache") && (lowerCode.Contains("imemorycache") || lowerCode.Contains("idistributedcache") || lowerCode.Contains("getorcreate")))
+        if (lowerOutcome.Contains("jwt") && (lowerCode.Contains("jwtbearer") || lowerCode.Contains("authorize") || lowerCode.Contains("symmetricsecuritykey") || lowerCode.Contains("claimsidentity") || lowerCode.Contains("tokenvalidationparameters")))
             return true;
-        if (lowerOutcome.Contains("microservice") || lowerOutcome.Contains("messaging"))
+        if (lowerOutcome.Contains("cache") && (lowerCode.Contains("imemorycache") || lowerCode.Contains("idistributedcache") || lowerCode.Contains("getorcreate") || lowerCode.Contains("responsecache")))
+            return true;
+        if (lowerOutcome.Contains("yarp") || lowerOutcome.Contains("reverseproxy") || lowerOutcome.Contains("gateway"))
         {
-            if (lowerCode.Contains("event") || lowerCode.Contains("publish") || lowerCode.Contains("consumer") || lowerCode.Contains("message"))
+            if (lowerCode.Contains("yarp") || lowerCode.Contains("reverseproxy") || lowerCode.Contains("mapreverseproxy") || lowerCode.Contains("transforms") || lowerCode.Contains("x-user-id"))
+                return true;
+        }
+        if (lowerOutcome.Contains("microservice") || lowerOutcome.Contains("messaging") || lowerOutcome.Contains("outbox"))
+        {
+            if (lowerCode.Contains("event") || lowerCode.Contains("publish") || lowerCode.Contains("consumer") || lowerCode.Contains("message") || lowerCode.Contains("outbox"))
                 return true;
         }
 

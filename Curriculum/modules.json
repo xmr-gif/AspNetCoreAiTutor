@@ -115,21 +115,23 @@
     "id": "module-04",
     "order": 4,
     "slug": "filters",
-    "title": "Middleware & Action Filters",
-    "description": "Intercept HTTP requests and responses using custom ASP.NET Core Middleware and Action Filters for logging, timing, and security headers.",
+    "title": "Middleware, Action Filters & Clean Program.cs",
+    "description": "Master the ASP.NET Core request pipeline: custom latency tracking middleware, audit action filters, global exception handling, response caching, and organizing service registrations using IServiceCollection extension methods (\"Soulager Program.cs\").",
     "concepts": [
-      "ASP.NET Core request pipeline and terminal vs branching middleware",
+      "ASP.NET Core request pipeline and middleware ordering",
       "Custom RequestTimingMiddleware to monitor API / page response latency",
-      "Action Filters for cross-cutting validation and audit trails",
-      "Security headers middleware (X-Content-Type-Options, Content-Security-Policy)"
+      "Action Filters for cross-cutting audit logging of financial mutations",
+      "Clean Program.cs architecture: IServiceCollection extension methods in Extensions/ (\"Soulager Program.cs\")",
+      "Global Exception Handling middleware to prevent production stack trace leakage",
+      "Response Caching ([ResponseCache]) and HTTP response compression"
     ],
     "exerciseTitle": "Build Latency Tracking Middleware and Audit Action Filter",
     "exerciseGoal": "Implement a custom middleware that measures execution time and adds an 'X-Response-Time-Ms' header, plus an Action Filter that logs financial mutations for audit compliance.",
     "expectedOutcomes": [
-      "RequestTimingMiddleware registered in the pipeline via app.UseMiddleware<RequestTimingMiddleware>()",
-      "Response header 'X-Response-Time-Ms' appended to outgoing responses",
-      "AuditLoggingActionFilter logs controller, action, user, and timestamp on mutating operations",
-      "Pipeline handles exceptions gracefully without leaking sensitive stack traces"
+      "RequestTimingMiddleware registered in pipeline appending X-Response-Time-Ms header",
+      "AuditLogActionFilter logging user, action, and timestamp on financial operations",
+      "ServiceCollectionExtensions class created to keep Program.cs clean and decoupled",
+      "Global exception handling prevents leaking internal server details"
     ],
     "hints": [
       {
@@ -152,10 +154,12 @@
     "id": "module-05",
     "order": 5,
     "slug": "efcore",
-    "title": "Data Access with EF Core & Migrations",
-    "description": "Entity Framework Core Code-First design: DbContext, fluent API configurations, indexes, and reproducible database migrations.",
+    "title": "Data Access: ADO.NET, SQL Injection Defense & EF Core",
+    "description": "Master data access evolution from ADO.NET connected mode (SqlConnection, SqlCommand, SqlDataReader) and SQL injection prevention to EF Core Code-First migrations.",
     "concepts": [
-      "DbContext and DbSet<T> architecture",
+      "ADO.NET connected mode: SqlConnection, SqlCommand, SqlDataReader, and connection disposal",
+      "SQL injection defense via parameterized queries vs string concatenation",
+      "EF Core DbContext and DbSet<T> architecture as modern ORM layer",
       "Fluent API entity configuration (IEntityTypeConfiguration<T>)",
       "Database migrations workflow (dotnet ef migrations add)",
       "Relationship mapping: One-to-many between Categories and Transactions"
@@ -264,19 +268,21 @@
     "order": 8,
     "slug": "solid",
     "title": "SOLID Principles & Clean Architecture",
-    "description": "Refactor application logic using the Repository Pattern, Service Layer, and Dependency Injection lifetimes (Transient, Scoped, Singleton).",
+    "description": "Master all 5 SOLID principles (SRP, OCP, LSP, ISP, DIP) through real-world case studies (Uncle Bob clean code, EHEI cards, Penguin flying paradox, Zoo segregation, Car-engine DI) and clean layering.",
     "concepts": [
-      "Single Responsibility & Dependency Inversion in ASP.NET Core",
-      "Repository pattern: ITransactionRepository vs EF Core abstraction",
-      "Service Layer encapsulating financial business rules (e.g. BudgetAlertService)",
-      "DI Lifetimes: Transient vs Scoped vs Singleton pitfalls (captive dependencies)"
+      "Single Responsibility Principle (SRP): Uncle Bob rule, 1 class = 1 reason to change, decomposing God controllers",
+      "Open/Closed Principle (OCP): Extending behavior without modifying stable code via polymorphism (EHEI card privileges)",
+      "Liskov Substitution Principle (LSP): Subclasses substitutable for base types without exceptions (Bird/Penguin paradox)",
+      "Interface Segregation Principle (ISP): Interfaces defined by role not type (Zoo animals & plants, 3-in-1 printer)",
+      "Dependency Inversion Principle (DIP): Loose coupling via constructor injection and abstractions (Car & IMoteur)",
+      "Repository & Service Pattern: Decoupling controllers from data access, avoiding captive DI lifetimes"
     ],
-    "exerciseTitle": "Decouple BudgetFlow into Domain, Application, and Infrastructure Layers",
+    "exerciseTitle": "Refactor BudgetFlow with SOLID Contracts and Loose Coupling",
     "exerciseGoal": "Extract business validation into a dedicated `ITransactionService`, isolate data persistence behind `ITransactionRepository`, and configure proper DI scopes.",
     "expectedOutcomes": [
-      "ITransactionRepository interface and EF Core implementation decoupled from controllers",
+      "ITransactionRepository interface and implementation decoupled from controllers (SRP/DIP)",
       "ITransactionService implementing business rules (e.g. budget threshold checks)",
-      "Services registered in DI container with AddScoped lifetime",
+      "Services registered in DI container with AddScoped lifetime without captive dependencies",
       "Controllers / endpoints receive interfaces exclusively via constructor injection"
     ],
     "hints": [
@@ -300,21 +306,23 @@
     "id": "module-09",
     "order": 9,
     "slug": "webapi",
-    "title": "RESTful Web APIs & Minimal APIs",
-    "description": "Build high-throughput RESTful HTTP services using ASP.NET Core Minimal APIs, typed results, DTO mapping, and OpenAPI documentation.",
+    "title": "RESTful Web APIs, Status Codes & Minimal APIs",
+    "description": "Build production-grade RESTful APIs adhering to the 6 REST architectural constraints, exact HTTP verb semantics, status codes (200, 201 Created with Location, 204, 400, 404, 409), RFC 7807 ProblemDetails, CORS, and high-performance Minimal APIs.",
     "concepts": [
-      "Minimal APIs vs Controller-based APIs in .NET 10",
-      "TypedResults (Results.Ok, Results.Created, Results.NotFound, Results.ValidationProblem)",
-      "DTO records and clean mapping avoiding entity exposure",
-      "Route groups (app.MapGroup) and OpenAPI / Swagger specification"
+      "The 6 REST architectural constraints: Client-Server, Stateless, Cacheable, Layered System, Uniform Interface, Code on Demand",
+      "HTTP Verbs (GET, POST, PUT, PATCH, DELETE) and status code matrix (200, 201 Created with Location header, 204, 400, 404, 409)",
+      "RFC 7807 ProblemDetails for standardized, client-friendly error payloads",
+      "CORS (Cross-Origin Resource Sharing) security policy configuration",
+      "Minimal APIs with TypedResults vs API Controllers ([ApiController])",
+      "DTO records for strict input/output isolation"
     ],
     "exerciseTitle": "Expose BudgetFlow REST API with Minimal APIs and Route Groups",
     "exerciseGoal": "Create a versioned API `/api/v1/transactions` supporting GET (paginated), GET by id, POST, and DELETE with appropriate HTTP status codes and DTOs.",
     "expectedOutcomes": [
-      "app.MapGroup(\"/api/v1/transactions\") defining clean HTTP endpoints",
-      "Endpoints return TypedResults with accurate HTTP 200, 201, 400, 404 status codes",
-      "POST endpoint returns CreatedAtRoute with Location header pointing to resource",
-      "OpenAPI metadata documented with .WithTags() and .WithSummary()"
+      "app.MapGroup(\"/api/v1/transactions\") or [ApiController] defining clean REST endpoints",
+      "Endpoints return accurate HTTP status codes: 200 OK, 201 Created with Location header, 204 NoContent, 400 BadRequest, 404 NotFound",
+      "RFC 7807 ProblemDetails returned on validation errors",
+      "CORS policy configured preventing cross-origin browser blocks"
     ],
     "hints": [
       {
@@ -338,20 +346,21 @@
     "order": 10,
     "slug": "jwt",
     "title": "Authentication & Authorization with JWT",
-    "description": "Secure BudgetFlow with ASP.NET Core Identity, JWT Bearer tokens, Claims-based authorization, and refresh token flows.",
+    "description": "Secure BudgetFlow with JSON Web Tokens (JWT): deep cryptographic anatomy (Header.Payload.Signature), defending against the \"alg: none\" vulnerability, claims-based authorization, and frontend storage tradeoffs.",
     "concepts": [
-      "ASP.NET Core Authentication & Authorization middleware order",
-      "JWT Bearer token issuance with HMAC-SHA256 signature",
-      "ClaimsPrincipal and custom claims (UserId, Role, SpendingLimit)",
-      "Securing endpoints with [Authorize] and policy-based authorization"
+      "JWT vs Sessions in distributed systems: Statelessness and network scalability",
+      "JWT Cryptographic Anatomy: Header, Payload (Claims), and HMAC-SHA256 Signature",
+      "Critical security practices: Defending against the \"alg: none\" attack and NEVER storing secrets in payload",
+      "Client storage tradeoffs: HttpOnly Cookies vs LocalStorage vs In-Memory token storage",
+      "ASP.NET Core TokenValidationParameters and ClaimsPrincipal user context"
     ],
     "exerciseTitle": "Implement JWT Auth Service and Protect Financial Endpoints",
     "exerciseGoal": "Build a token generation service with user login, attach JWT Bearer authentication to the pipeline, and ensure users can only access their own transactions.",
     "expectedOutcomes": [
-      "JwtBearer authentication configured in Program.cs with TokenValidationParameters",
-      "ITokenService issuing signed JWT with Subject, Email, and expiration",
-      "/api/v1/transactions endpoints protected with [Authorize] / .RequireAuthorization()",
-      "Queries automatically scoped to the authenticated user's ClaimTypes.NameIdentifier"
+      "JwtBearer authentication configured in Program.cs with ValidateIssuerSigningKey = true",
+      "ITokenService issuing signed JWT with standard claims (sub, email, role, exp)",
+      "Endpoints protected with [Authorize] / .RequireAuthorization()",
+      "Data queries scoped to authenticated user ID extracted from ClaimTypes.NameIdentifier"
     ],
     "hints": [
       {
@@ -411,21 +420,22 @@
     "id": "module-12",
     "order": 12,
     "slug": "microservices",
-    "title": "Microservices & Event-Driven Architecture",
-    "description": "Deconstruct monolithic architecture into event-driven services using asynchronous messaging, the Outbox pattern, and resilient HTTP clients.",
+    "title": "Microservices, API Gateway (YARP) & Event-Driven Architecture",
+    "description": "Scale BudgetFlow to microservices: build an API Gateway with YARP (Yet Another Reverse Proxy), offload centralized JWT authentication downstream via X-User-Id headers, and implement the Transactional Outbox Pattern for resilient messaging.",
     "concepts": [
-      "Domain events vs Integration events (TransactionCreatedIntegrationEvent)",
-      "Asynchronous message brokering concepts (RabbitMQ / Azure Service Bus)",
-      "The Transactional Outbox Pattern for guaranteed delivery without two-phase commit",
-      "Resilient HTTP communication with IHttpClientFactory and Polly retry policies"
+      "Monolith vs Microservices: Single entry point, IP masking, and perimeter security",
+      "API Gateway with YARP (Yet Another Reverse Proxy): Routes and Clusters configuration in appsettings.json",
+      "Centralized Authentication Offloading: YARP JWT validation and downstream X-User-Id header transform",
+      "The Dual-Write Problem and the Transactional Outbox Pattern",
+      "BackgroundService message dispatcher for at-least-once asynchronous event delivery"
     ],
     "exerciseTitle": "Implement Event Publishing and the Transactional Outbox Pattern",
     "exerciseGoal": "When a large transaction is recorded in BudgetFlow, publish a `TransactionCreatedEvent` via an Outbox table, processed by an outbox dispatcher to simulate notifying an external Audit service.",
     "expectedOutcomes": [
-      "TransactionCreatedEvent integration event defined as immutable record",
-      "OutboxMessage entity persisted in the same database transaction as the financial record",
-      "OutboxProcessor background service reading unprocessed messages and marking them processed",
-      "Resilient IHttpClientFactory setup with retry policy for external service integration"
+      "YARP Reverse Proxy configured with Routes and Clusters in appsettings.json",
+      "Token offload transform injecting downstream X-User-Id header to internal microservices",
+      "OutboxMessage entity persisted in same atomic database transaction as financial record",
+      "OutboxProcessor background service dispatching pending events"
     ],
     "hints": [
       {

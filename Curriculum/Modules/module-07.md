@@ -1,24 +1,38 @@
-# Module 7: Pagination, Sorting & Filtering
+# Module 7: Pagination, Partial Views & Dynamic AJAX Filtering
 
-Welcome to **Module 7**! When transaction history grows into thousands of entries, fetching the entire table crashes browser performance and exhausts server memory. We need scalable server-side pagination and safe dynamic sorting.
+Welcome to **Module 7**! When transaction history grows into thousands of records, fetching the entire table crashes browser performance and exhausts server memory. Furthermore, forcing a full page reload every time the user clicks "Next Page" or filters by category ruins user experience.
 
----
-
-## 1. Concept: Server-Side Pagination & Safe Sorting
-
-1. **`Skip` and `Take`**:
-   Translates directly to SQL `OFFSET` and `FETCH NEXT` (or `LIMIT` and `OFFSET` in SQLite).
-2. **`PaginatedList<T>` Pattern**:
-   A reusable, generic wrapper holding:
-   - Current items for page `p`
-   - `PageIndex` and `TotalPages`
-   - Navigation booleans: `HasPreviousPage`, `HasNextPage`
-3. **Safe Sorting**:
-   Never concatenate arbitrary query strings into SQL. Map trusted sort keys (e.g. `date_desc`, `amount_asc`) via pattern matching or expression trees.
+In this module, you will build scalable server-side pagination with generic types (`<T>`) and dynamic partial-page rendering with AJAX.
 
 ---
 
-## 2. Small Example: Reusable PaginatedList<T>
+## 1. Concept: Server-Side Pagination & Partial Rendering
+
+### 1. `Skip` and `Take` (SQL Offset & Fetch)
+Never paginate in memory after calling `.ToList()`. Apply `.Skip((pageIndex - 1) * pageSize).Take(pageSize)` directly on the database `IQueryable`. The database engine returns *only* the requested page rows.
+
+### 2. Partial Views (`_TransactionTablePartial.cshtml`)
+A **Partial View** renders a reusable fragment of HTML without duplicating the master `_Layout.cshtml` header and footer.
+- Controller return: `return PartialView("_TransactionTablePartial", model);`
+- In Razor: `<partial name="_TransactionTablePartial" model="Model.Transactions" />`
+
+### 3. Dynamic Partial Updates with AJAX (No Full Page Reload)
+Instead of submitting full form requests that reload the entire webpage:
+```javascript
+// Using fetch or jQuery to reload only the transaction table
+async function loadPage(pageIndex) {
+    const response = await fetch(`/Transactions/TablePartial?pageIndex=${pageIndex}`);
+    const html = await response.text();
+    document.getElementById("transaction-table-container").innerHTML = html;
+}
+```
+
+### 4. Cascading Dropdowns via Partial AJAX
+When a user selects a primary Category (e.g. "Housing"), an asynchronous request fetches the dependent sub-categories (e.g. "Rent", "Electricity", "Internet") and updates the subcategory dropdown dynamically without reloading the page.
+
+---
+
+## 2. Small Example: Generic `PaginatedList<T>`
 
 ```csharp
 public class PaginatedList<T> : List<T>
@@ -56,10 +70,15 @@ public class PaginatedList<T> : List<T>
 
 ## 3. The BudgetFlow Exercise
 
-1. Create the generic `PaginatedList<T>` class with asynchronous factory method.
-2. Build a transaction query endpoint accepting `pageIndex`, `pageSize`, `searchString`, and `sortOrder`.
-3. Support sorting by Date (asc/desc), Amount (asc/desc), and Category.
-4. Render UI controls for Previous Page, Next Page, and current page status (`Page X of Y`).
+1. **Implement Generic `PaginatedList<T>`**:
+   - Create `PaginatedList<T>` with `HasPreviousPage`, `HasNextPage`, and asynchronous `CreateAsync` factory.
+2. **Build Partial View for Transaction Grid**:
+   - Extract the transaction HTML table into `Views/Transactions/_TransactionTablePartial.cshtml`.
+   - Add a controller action `TablePartial(int pageIndex, string sortOrder)` returning `PartialView`.
+3. **Add Asynchronous Pagination via JavaScript / Fetch**:
+   - Wire pagination buttons with client-side `fetch()` to update the table container dynamically without reloading the entire page.
+4. **Implement Dynamic Category Filtering (Cascading)**:
+   - Add an AJAX endpoint returning subcategories or filtered results based on selected category.
 
 ---
 

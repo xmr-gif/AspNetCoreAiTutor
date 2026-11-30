@@ -1,13 +1,52 @@
 // ==========================================
-// Event-Driven Architecture & Transactional Outbox
+// Microservices: YARP API Gateway & Transactional Outbox
 // ==========================================
 
 using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Yarp.ReverseProxy.Transforms;
 
+namespace BudgetFlow.Gateway;
+
+// ==========================================
+// 1. YARP API Gateway Program.cs Setup
+// ==========================================
+public static class GatewayExtensions
+{
+    public static IServiceCollection AddBudgetFlowGateway(
+        this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddReverseProxy()
+            .LoadFromConfig(configuration.GetSection("ReverseProxy"))
+            .AddTransforms(builderContext =>
+            {
+                // Centralized Token Offloading: Inject downstream X-User-Id header from JWT claims
+                builderContext.AddRequestTransform(transformContext =>
+                {
+                    var user = transformContext.HttpContext.User;
+                    var userId = user.FindFirst("sub")?.Value;
+
+                    if (!string.IsNullOrEmpty(userId))
+                    {
+                        transformContext.ProxyRequest.Headers.Add("X-User-Id", userId);
+                    }
+
+                    return ValueTask.CompletedTask;
+                });
+            });
+
+        return services;
+    }
+}
+
+// ==========================================
+// 2. Transactional Outbox Pattern
+// ==========================================
 namespace BudgetFlow.Messaging;
 
 public record TransactionCreatedIntegrationEvent(
@@ -48,7 +87,7 @@ public class OutboxProcessorWorker(
 
                 foreach (var message in pending)
                 {
-                    logger.LogInformation("Publishing Outbox Event {Type} (ID: {Id}) to broker...",
+                    logger.LogInformation("Publishing Outbox Event {Type} (ID: {Id}) to message broker...",
                         message.Type, message.Id);
 
                     // Simulate message bus publishing (e.g. RabbitMQ / Azure Service Bus)

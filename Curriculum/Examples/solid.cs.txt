@@ -1,53 +1,71 @@
 // ==========================================
-// SOLID & Clean Architecture Contracts
+// SOLID & Clean Architecture Idiomatic Patterns
 // ==========================================
 
-using BudgetFlow.Infrastructure.Data;
+namespace BudgetFlow.Architecture;
 
-namespace BudgetFlow.Application;
+// --- 1. Single Responsibility (SRP) ---
+public interface ITransactionValidator { bool Validate(TransactionDto dto); }
+public interface ITransactionRepository { Task SaveAsync(TransactionDto dto); }
+public interface IReceiptStorage { Task<string> UploadAsync(Stream stream, string filename); }
 
-public record TransactionDto(int Id, string Description, decimal Amount, DateTime Date, string Category, bool IsExpense);
-public record CreateTransactionCommand(string Description, decimal Amount, DateTime Date, int CategoryId, bool IsExpense);
-
-public interface ITransactionRepository
+// --- 2. Open / Closed (OCP) ---
+// University Card Privileges or Export Strategy (open for new formats, closed for modification)
+public interface ICardPrivilege
 {
-    Task<Transaction?> GetByIdAsync(int id, CancellationToken ct = default);
-    Task<IReadOnlyList<Transaction>> GetRecentAsync(int count, CancellationToken ct = default);
-    Task AddAsync(Transaction transaction, CancellationToken ct = default);
-    Task SaveChangesAsync(CancellationToken ct = default);
+    string GetAccessDescription();
 }
 
-public interface ITransactionService
+public class LibraryCard : ICardPrivilege { public string GetAccessDescription() => "Library Book Borrowing"; }
+public class SportsCard : ICardPrivilege { public string GetAccessDescription() => "Sports Arena Access"; }
+public class CafeteriaCard : ICardPrivilege { public string GetAccessDescription() => "Cafeteria Meal Subsidy"; }
+
+// --- 3. Liskov Substitution (LSP) ---
+// Shapes / Capabilities where derived classes honor the base contract without throwing
+public abstract class Shape2D
 {
-    Task<TransactionDto> CreateAsync(CreateTransactionCommand command, CancellationToken ct = default);
-    Task<bool> ValidateCategoryBudgetAsync(int categoryId, decimal newAmount, CancellationToken ct = default);
+    public abstract double CalculateArea();
+    public abstract double CalculatePerimeter();
 }
 
-public class TransactionService(ITransactionRepository repository) : ITransactionService
+public class Rectangle(double width, double height) : Shape2D
 {
-    public async Task<TransactionDto> CreateAsync(CreateTransactionCommand command, CancellationToken ct = default)
+    public double Width { get; } = width;
+    public double Height { get; } = height;
+    public override double CalculateArea() => Width * Height;
+    public override double CalculatePerimeter() => 2 * (Width + Height);
+}
+
+// --- 4. Interface Segregation (ISP) ---
+// Role-based interfaces instead of fat monoliths
+public interface IFeedable { void Feed(); }
+public interface IMovable { void Move(); }
+public interface IWaterable { void AbsorbWater(); }
+
+public class Plant : IWaterable
+{
+    public void AbsorbWater() => Console.WriteLine("Plant absorbs hydration");
+}
+
+// --- 5. Dependency Inversion (DIP) ---
+// High-level Car depends on IMoteur abstraction, not concrete Diesel/Gasoline engine
+public interface IMoteur
+{
+    int Power { get; }
+    void Start();
+}
+
+public class DieselEngine : IMoteur
+{
+    public int Power => 140;
+    public void Start() => Console.WriteLine("Diesel engine initiated");
+}
+
+public class Car(IMoteur engine)
+{
+    public void Drive()
     {
-        // Business logic & validation
-        if (command.Amount <= 0) throw new ArgumentException("Amount must be positive");
-
-        var entity = new Transaction
-        {
-            Description = command.Description,
-            Amount = command.Amount,
-            Date = command.Date,
-            CategoryId = command.CategoryId,
-            IsExpense = command.IsExpense
-        };
-
-        await repository.AddAsync(entity, ct);
-        await repository.SaveChangesAsync(ct);
-
-        return new TransactionDto(entity.Id, entity.Description, entity.Amount, entity.Date, "Category", entity.IsExpense);
-    }
-
-    public Task<bool> ValidateCategoryBudgetAsync(int categoryId, decimal newAmount, CancellationToken ct = default)
-    {
-        // Budget rule evaluation
-        return Task.FromResult(true);
+        engine.Start();
+        Console.WriteLine($"Driving with engine power: {engine.Power}hp");
     }
 }

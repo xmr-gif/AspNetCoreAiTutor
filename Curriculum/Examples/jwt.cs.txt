@@ -5,24 +5,29 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 
 namespace BudgetFlow.Security;
 
-public record UserInfo(string Id, string Email, string Role);
+public record UserDto(string Id, string Email, string Role);
 
 public interface ITokenService
 {
-    string GenerateToken(UserInfo user);
+    string GenerateToken(UserDto user);
 }
 
 public class JwtTokenService(string secretKey, string issuer, string audience) : ITokenService
 {
-    public string GenerateToken(UserInfo user)
+    public string GenerateToken(UserDto user)
     {
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
+        // Claims: RFC standard claims + custom business roles
         var claims = new[]
         {
             new Claim(JwtRegisteredClaimNames.Sub, user.Id),
@@ -34,7 +39,7 @@ public class JwtTokenService(string secretKey, string issuer, string audience) :
         var tokenDescriptor = new SecurityTokenDescriptor
         {
             Subject = new ClaimsIdentity(claims),
-            Expires = DateTime.UtcNow.AddHours(4),
+            Expires = DateTime.UtcNow.AddHours(2),
             Issuer = issuer,
             Audience = audience,
             SigningCredentials = credentials
@@ -43,5 +48,35 @@ public class JwtTokenService(string secretKey, string issuer, string audience) :
         var handler = new JwtSecurityTokenHandler();
         var token = handler.CreateToken(tokenDescriptor);
         return handler.WriteToken(token);
+    }
+}
+
+// Program.cs registration extension:
+public static class JwtAuthenticationExtensions
+{
+    public static IServiceCollection AddJwtAuthentication(
+        this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+            .AddJwtBearer(options =>
+            {
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    // Defend against the "alg: none" attack and signature forgery
+                    ValidateIssuerSigningKey = true,
+                    RequireSignedTokens = true,
+                    ValidateIssuer = true,
+                    ValidateAudience = true,
+                    ValidateLifetime = true,
+                    ValidIssuer = configuration["Jwt:Issuer"],
+                    ValidAudience = configuration["Jwt:Audience"],
+                    IssuerSigningKey = new SymmetricSecurityKey(
+                        Encoding.UTF8.GetBytes(configuration["Jwt:Key"]!)),
+                    ClockSkew = TimeSpan.Zero
+                };
+            });
+
+        services.AddAuthorization();
+        return services;
     }
 }

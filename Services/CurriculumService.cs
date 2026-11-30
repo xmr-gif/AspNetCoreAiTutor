@@ -113,7 +113,7 @@ public class CurriculumService : ICurriculumService
     {
         // Try reading known example topics
         string[] knownTopics = {
-            "layouts", "forms", "state", "filters", "efcore", "linq",
+            "layouts", "forms", "state", "filters", "adonet", "efcore", "linq",
             "pagination", "solid", "webapi", "jwt", "caching", "microservices"
         };
 

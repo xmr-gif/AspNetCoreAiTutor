@@ -1,0 +1,56 @@
+// ==========================================
+// ADO.NET Connected Mode & SQL Injection Defense
+// ==========================================
+
+using Microsoft.Data.SqlClient;
+
+namespace BudgetFlow.Infrastructure.Ado;
+
+public class RawTransactionAdoRepository(string connectionString)
+{
+    // Parameterized INSERT preventing SQL injection
+    public async Task<int> InsertTransactionAsync(string description, decimal amount, int categoryId)
+    {
+        await using var connection = new SqlConnection(connectionString);
+        await connection.OpenAsync();
+
+        const string sql = """
+            INSERT INTO Transactions (Description, Amount, CategoryId, CreatedAt)
+            VALUES (@Description, @Amount, @CategoryId, @CreatedAt);
+            SELECT CAST(SCOPE_IDENTITY() as int);
+        """;
+
+        await using var command = new SqlCommand(sql, connection);
+        // Parameterized values - immune to SQL injection!
+        command.Parameters.AddWithValue("@Description", description);
+        command.Parameters.AddWithValue("@Amount", amount);
+        command.Parameters.AddWithValue("@CategoryId", categoryId);
+        command.Parameters.AddWithValue("@CreatedAt", DateTime.UtcNow);
+
+        var newId = (int)(await command.ExecuteScalarAsync() ?? 0);
+        return newId;
+    }
+
+    // Streaming rows using SqlDataReader
+    public async Task<List<(int Id, string Description, decimal Amount)>> GetRecentTransactionsAsync()
+    {
+        var results = new List<(int, string, decimal)>();
+
+        await using var connection = new SqlConnection(connectionString);
+        await connection.OpenAsync();
+
+        const string sql = "SELECT TOP 10 Id, Description, Amount FROM Transactions ORDER BY Id DESC;";
+        await using var command = new SqlCommand(sql, connection);
+        await using var reader = await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            var id = reader.GetInt32(0);
+            var desc = reader.GetString(1);
+            var amount = reader.GetDecimal(2);
+            results.Add((id, desc, amount));
+        }
+
+        return results;
+    }
+}
