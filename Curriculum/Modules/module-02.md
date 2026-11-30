@@ -93,6 +93,33 @@ public record TransactionCreateViewModel
 
 ---
 
-## 4. Verification
+## 4. Architect's Story: The "Over-Posting" Incident & Why We Use DTOs
+
+> **Imagine this:** BudgetFlow is deployed to production. To save time, an engineer binds the HTTP form directly to the core database entity: `Transaction`.
+>
+> That database entity has sensitive fields: `Id`, `Amount`, `Description`, `UserId`, and an internal flag `IsAdminVerified`.
+>
+> A curious user opens their browser DevTools, inspects the form, and injects:
+> `<input type="hidden" name="IsAdminVerified" value="true" />` and `<input type="hidden" name="UserId" value="admin" />`.
+>
+> When they click **Submit**, ASP.NET Core dutifully binds every matching property. The user just elevated their privileges! This classic enterprise vulnerability is known as an **Over-Posting (or Mass Assignment) attack**.
+>
+> Furthermore, when the server returns the raw entity back in a JSON response, internal database IDs and security tokens get leaked to the client.
+
+### The Solution: Request and Response DTOs
+This is why professional .NET architects **never expose raw database or domain models** across the HTTP boundary. Instead, we use **DTOs (Data Transfer Objects)**:
+
+1. **Request DTOs (`TransactionCreateRequestDto` / `TransactionCreateViewModel`)**:
+   - Act as a **strict security filter** at the front door.
+   - Accepts *only* the specific fields the client is permitted to provide (`Amount`, `Description`, `Category`, `Date`). Any extra properties injected by a malicious user are cleanly ignored.
+2. **Response DTOs (`TransactionSummaryResponseDto`)**:
+   - Acts as a **curated delivery package**.
+   - Shapes and exposes *only* the safe, formatted data the consumer needs to display (e.g. `Id`, `FormattedAmount`, `CategoryName`), keeping database internals private.
+3. **Core Domain Model (`Transaction`)**:
+   - Remains safe, private, and encapsulated inside your business logic and database layer.
+
+---
+
+## 5. Verification
 
 Submit your code or run in your project, then call `check_exercise(moduleId: "module-02")`.

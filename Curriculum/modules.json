@@ -46,7 +46,8 @@
       "Strongly typed ViewModels (TransactionCreateViewModel)",
       "ASP.NET Core Tag Helpers (asp-for, asp-validation-for, asp-action)",
       "Data Annotations ([Required], [Range], [StringLength], [DataType])",
-      "Server-side validation flow with ModelState.IsValid"
+      "Server-side validation flow with ModelState.IsValid",
+      "DTOs vs Entities (Request and Response DTOs to prevent over-posting attacks)"
     ],
     "exerciseTitle": "Create the Add Transaction Form with Robust Server Validation",
     "exerciseGoal": "Build a form to record income and expenses with amount, category, date, and description, ensuring invalid data is rejected with user-friendly error messages.",

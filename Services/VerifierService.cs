@@ -243,6 +243,24 @@ public class VerifierService : IVerifierService
                 fb.AppendLine($"- Consider refining: {m}");
             }
         }
+
+        if (module.Id.Equals("module-02", StringComparison.OrdinalIgnoreCase))
+        {
+            fb.AppendLine("\n---");
+            fb.AppendLine("### 📖 Senior Architect Story: The 'Over-Posting' Incident & The Birth of DTOs\n");
+            fb.AppendLine("> **Imagine this scenario:** BudgetFlow is running in production. To save time, an engineer binds the HTTP form directly to the core database entity: `Transaction`.");
+            fb.AppendLine("> That entity has sensitive internal properties: `Id`, `UserId`, `IsAdminVerified`, and `AuditHash`.");
+            fb.AppendLine(">");
+            fb.AppendLine("> An observant user opens browser DevTools, inspects the form, and slips in a hidden input: `<input type=\"hidden\" name=\"IsAdminVerified\" value=\"true\" />`.");
+            fb.AppendLine("> Because ASP.NET Core binds every matching property by default, it eagerly sets `IsAdminVerified = true` and saves it straight into the database! This is the classic **Over-Posting (Mass Assignment)** vulnerability.");
+            fb.AppendLine("> And when the server returns the model back, it accidentally leaks internal audit hashes to the client.");
+            fb.AppendLine("\n**The Architectural Fix: DTOs (Data Transfer Objects)**");
+            fb.AppendLine("- **Request DTO (`TransactionCreateRequestDto`)**: A strict security guard at the door. It accepts *only* the specific fields the client is permitted to provide (`Amount`, `Category`, `Description`). Malicious injected fields are completely ignored.");
+            fb.AppendLine("- **Response DTO (`TransactionResponseDto`)**: A curated delivery box. It exposes *only* the safe, formatted data the consumer needs to see, shielding your database schema and secrets.");
+            fb.AppendLine("- **Domain Model (`Transaction`)**: Kept pure and private inside your business logic and database.");
+            fb.AppendLine("\n*Keep this architectural boundary in mind as we expand BudgetFlow into APIs and database persistence!*");
+        }
+
         return fb.ToString();
     }
 
