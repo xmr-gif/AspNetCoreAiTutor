@@ -4,27 +4,33 @@ namespace AspNetCoreAiTutor.Services;
 
 public interface IVerifierService
 {
-    VerificationResult VerifyExercise(LearningModule module, string? studentCode = null, string? studentNotes = null);
+    VerificationResult VerifyExercise(LearningModule module, string? studentCode = null, string? studentNotes = null, string? projectPath = null);
 }
 
 public class VerifierService : IVerifierService
 {
-    public VerificationResult VerifyExercise(LearningModule module, string? studentCode = null, string? studentNotes = null)
+    public VerificationResult VerifyExercise(LearningModule module, string? studentCode = null, string? studentNotes = null, string? projectPath = null)
     {
         var result = new VerificationResult();
         var codeToScan = studentCode ?? string.Empty;
 
-        // If no code was provided in the argument, look for relevant source files in the current working directory
+        // If no code was provided in the argument, look for relevant source files in the local workspace
         if (string.IsNullOrWhiteSpace(codeToScan))
         {
-            codeToScan = ScanProjectFiles();
+            codeToScan = ScanProjectFiles(projectPath);
+        }
+
+        // If studentNotes looks like code or contains C#/Razor, include it
+        if (!string.IsNullOrWhiteSpace(studentNotes) && (studentNotes.Contains('{') || studentNotes.Contains("class ") || studentNotes.Contains("@")))
+        {
+            codeToScan += "\n" + studentNotes;
         }
 
         if (string.IsNullOrWhiteSpace(codeToScan) && string.IsNullOrWhiteSpace(studentNotes))
         {
             result.Passed = false;
             result.Summary = $"No code was submitted and no local project files were found for {module.Title}.";
-            result.Feedback = "Please submit your implementation code via the `code` parameter or run this tool inside your BudgetFlow project directory.";
+            result.Feedback = "Please submit your implementation code via the `code` parameter, pass `project_path`, or run this tool inside your BudgetFlow project directory.";
             result.MissingChecks.AddRange(module.ExpectedOutcomes);
             result.NextStepRecommendation = "Implement the exercise outlined in the module and submit your code or files for review.";
             return result;
@@ -130,22 +136,72 @@ public class VerifierService : IVerifierService
         return true;
     }
 
-    private static string ScanProjectFiles()
+    private static string ScanProjectFiles(string? customPath = null)
     {
         try
         {
+            var searchRoots = new List<string>();
+
+            if (!string.IsNullOrWhiteSpace(customPath) && Directory.Exists(customPath))
+            {
+                searchRoots.Add(Path.GetFullPath(customPath));
+            }
+
             var cwd = Directory.GetCurrentDirectory();
+            searchRoots.Add(cwd);
+
+            // Also check environment variables if set by IDEs
+            var envDirs = new[] { "WORKSPACE_ROOT", "PROJECT_DIR", "IDEA_INITIAL_DIRECTORY" };
+            foreach (var envVar in envDirs)
+            {
+                var val = Environment.GetEnvironmentVariable(envVar);
+                if (!string.IsNullOrWhiteSpace(val) && Directory.Exists(val))
+                {
+                    searchRoots.Add(val);
+                }
+            }
+
+            // Look for any directory containing a .csproj or .sln
+            string? projectDir = null;
+            foreach (var root in searchRoots)
+            {
+                if (Directory.GetFiles(root, "*.csproj", SearchOption.TopDirectoryOnly).Length > 0 ||
+                    Directory.GetFiles(root, "*.sln", SearchOption.TopDirectoryOnly).Length > 0)
+                {
+                    projectDir = root;
+                    break;
+                }
+
+                // Check 1 level down
+                try
+                {
+                    var subdirs = Directory.GetDirectories(root);
+                    foreach (var sub in subdirs)
+                    {
+                        if (Directory.GetFiles(sub, "*.csproj", SearchOption.TopDirectoryOnly).Length > 0)
+                        {
+                            projectDir = sub;
+                            break;
+                        }
+                    }
+                }
+                catch { }
+
+                if (projectDir != null) break;
+            }
+
+            var targetDir = projectDir ?? searchRoots.First();
             var extensions = new[] { "*.cs", "*.cshtml", "*.json" };
             var candidateFiles = new List<string>();
 
             foreach (var ext in extensions)
             {
-                var files = Directory.GetFiles(cwd, ext, SearchOption.AllDirectories)
+                var files = Directory.GetFiles(targetDir, ext, SearchOption.AllDirectories)
                     .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}") &&
                                 !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") &&
                                 !f.Contains($"{Path.DirectorySeparatorChar}.git{Path.DirectorySeparatorChar}") &&
                                 !f.Contains($"{Path.DirectorySeparatorChar}.nuget{Path.DirectorySeparatorChar}"))
-                    .Take(25);
+                    .Take(40);
                 candidateFiles.AddRange(files);
             }
 

@@ -5,7 +5,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Server;
+using AspNetCoreAiTutor.Commands;
 using AspNetCoreAiTutor.Services;
+
+// Check for init command (auto-configure IDE mcp.json)
+if (args.Any(a => a.Equals("init", StringComparison.OrdinalIgnoreCase) || a.Equals("--init", StringComparison.OrdinalIgnoreCase)))
+{
+    return InitCommand.Execute(args);
+}
 
 // Check for help flag
 if (args.Any(a => a.Equals("--help", StringComparison.OrdinalIgnoreCase) || a.Equals("-h", StringComparison.OrdinalIgnoreCase)))
@@ -14,8 +21,15 @@ if (args.Any(a => a.Equals("--help", StringComparison.OrdinalIgnoreCase) || a.Eq
     AspNetCoreAiTutor - ASP.NET Core AI Tutor MCP Server (.NET 10 LTS)
 
     Usage:
-      aspnetcore-ai-tutor [options]
+      aspnetcore-ai-tutor init [options]     Auto-configure IDE mcp.json in current project
+      aspnetcore-ai-tutor [options]          Start MCP server (stdio by default)
       dotnet AspNetCoreAiTutor.dll [options]
+
+    Commands:
+      init                       Create or update mcp.json for Rider, Cursor, and VS Code.
+        --cursor                 Explicitly create .cursor/mcp.json.
+        --vscode                 Explicitly create .vscode/mcp.json.
+        --claude                 Also configure Claude Desktop app.
 
     Options:
       --transport <stdio|http>   Transport protocol to use (default: stdio).

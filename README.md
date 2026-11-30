@@ -41,7 +41,7 @@ The server exposes 7 core tools conforming to the MCP specification:
 | `start_tutor` | Initializes session, loads tutor persona, BudgetFlow overview, and student progress | *none* |
 | `get_module` | Returns full conceptual explanation, architecture, code sample, and hands-on exercise | `moduleId` *(e.g. `"module-01"`, `"1"`, or `"layouts"`)* |
 | `get_example` | Returns idiomatic C# / ASP.NET Core reference code for a requested topic | `topic` *(e.g. `"layouts"`, `"efcore"`, `"jwt"`, `"webapi"`)* |
-| `check_exercise` | Validates student code or workspace against expected outcomes and advances progress | `moduleId`, `code` *(optional)*, `notes` *(optional)* |
+| `check_exercise` | Validates student code or workspace against expected outcomes and advances progress | `moduleId`, `code` *(optional)*, `notes` *(optional)*, `project_path` *(optional)* |
 | `get_hint` | Delivers progressive hints (Level 1: Nudge, Level 2: Architecture, Level 3: Code) | `moduleId`, `level` *(1, 2, or 3)* |
 | `list_modules` | Displays the complete 12-module learning path with completion badges and active module | *none* |
 | `set_experience_level` | Adapts explanations and guidance depth (`Beginner`, `Intermediate`, `Advanced`) | `level` |
@@ -67,27 +67,56 @@ The curriculum guides students through 12 incremental modules from UI layouts to
 
 ---
 
-## Installation & Deployment
+## Installation & Quick Start
 
-### 1. Recommended – .NET Global Tool
+### ⚡ Option A: Instant 1-Line Installer (Recommended)
 
-Install the tool globally using the .NET CLI:
+Run inside your ASP.NET Core project root:
+
+**macOS / Linux:**
+```bash
+curl -fsSL https://raw.githubusercontent.com/xmr-gif/AspNetCoreAiTutor/main/install.sh | bash
+```
+
+**Windows (PowerShell):**
+```powershell
+irm https://raw.githubusercontent.com/xmr-gif/AspNetCoreAiTutor/main/install.ps1 | iex
+```
+
+This installs the tool and automatically generates `mcp.json` tailored for your IDE.
+
+---
+
+### 📦 Option B: .NET Global Tool + Auto-Init
 
 ```bash
+# 1. Install global tool
 dotnet tool install -g AspNetCoreAiTutor
+
+# 2. In your project directory, run init to generate mcp.json
+aspnetcore-ai-tutor init
 ```
 
-Once installed, the executable `aspnetcore-ai-tutor` is available on your PATH.
+Flags for `init`:
+- `aspnetcore-ai-tutor init --cursor`: Also configures `.cursor/mcp.json`.
+- `aspnetcore-ai-tutor init --vscode`: Also configures `.vscode/mcp.json`.
+- `aspnetcore-ai-tutor init --claude`: Also configures Claude Desktop app.
 
-### 2. Run Directly from Source
+---
+
+### 🛠️ Option C: Local Tool-Manifest (No PATH Setup Required)
+
+If you prefer not altering your global PATH:
 
 ```bash
-git clone https://github.com/xmr-gif/AspNetCoreAiTutor.git
-cd AspNetCoreAiTutor
-dotnet run
+dotnet new tool-manifest
+dotnet tool install AspNetCoreAiTutor
+dotnet tool run aspnetcore-ai-tutor init
 ```
 
-### 3. Docker Container (Remote / Self-Hosted)
+---
+
+### 🐳 Option D: Docker Container (Remote / Cloud Hosting)
 
 Run the containerized HTTP/SSE server:
 
