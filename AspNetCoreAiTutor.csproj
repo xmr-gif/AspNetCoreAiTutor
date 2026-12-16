@@ -9,10 +9,12 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
+    <RollForward>Major</RollForward>
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests/**</DefaultItemExcludes>
 
     <!-- Global Tool & NuGet Metadata -->
     <PackageId>AspNetCoreAiTutor</PackageId>
-    <Version>1.0.10</Version>
+    <Version>1.1.0</Version>
     <Authors>AspNetCoreAiTutor Contributors</Authors>
     <Title>ASP.NET Core AI Tutor MCP Server</Title>
     <Description>Model Context Protocol (MCP) server providing an interactive AI tutor for ASP.NET Core backend development.</Description>

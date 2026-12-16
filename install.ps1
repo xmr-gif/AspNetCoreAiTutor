@@ -10,18 +10,30 @@ if ((Test-Path $dotnetToolsDir) -and ($env:PATH -notlike "*$dotnetToolsDir*")) {
 }
 
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
-    Write-Error "Error: .NET SDK is not installed or not in PATH. Please download and install .NET 9 or 10 from https://dot.net"
+    Write-Error "Error: .NET SDK is not installed or not in PATH. Install .NET 10 SDK from https://dot.net"
     exit 1
 }
 
-$dotnetVer = dotnet --version
+$dotnetVer = (& dotnet --version).Trim()
+$majorVer = [int]($dotnetVer.Split('.')[0])
 Write-Host "Found .NET SDK: $dotnetVer" -ForegroundColor Green
 
+if ($majorVer -lt 9) {
+    Write-Error "Error: .NET 9 or .NET 10 SDK is required (found $dotnetVer). Download from https://dot.net"
+    exit 1
+}
+
 Write-Host "Installing / Updating AspNetCoreAiTutor global tool..." -ForegroundColor Yellow
-try {
-    dotnet tool update -g AspNetCoreAiTutor
-} catch {
-    dotnet tool install -g AspNetCoreAiTutor
+$existingTool = (& dotnet tool list -g | Select-String -Pattern "aspnetcoreaitutor")
+if ($existingTool) {
+    & dotnet tool update -g AspNetCoreAiTutor
+} else {
+    & dotnet tool install -g AspNetCoreAiTutor
+}
+
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "Error: Failed to install or update AspNetCoreAiTutor global tool."
+    exit $LASTEXITCODE
 }
 
 $globalTool = Join-Path $HOME ".dotnet\tools\aspnetcore-ai-tutor.exe"
@@ -30,8 +42,11 @@ if (-not (Test-Path $globalTool)) {
 }
 
 Write-Host "`nConfiguring IDE in current directory..." -ForegroundColor Yellow
-& $globalTool init $args
+& $globalTool init @args
+if ($LASTEXITCODE -ne 0) {
+    exit $LASTEXITCODE
+}
 
 Write-Host "`n============================================================" -ForegroundColor Cyan
-Write-Host "Installation complete! Open Rider, Cursor, or VS Code."       -ForegroundColor Green
+Write-Host "Installation complete! Open Rider, Visual Studio, Cursor, or VS Code." -ForegroundColor Green
 Write-Host "============================================================" -ForegroundColor Cyan

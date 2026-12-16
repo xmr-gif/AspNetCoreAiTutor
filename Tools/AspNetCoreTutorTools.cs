@@ -37,7 +37,7 @@ public class AspNetCoreTutorTools(
 
         sb.AppendLine();
         sb.AppendLine("### Quick Actions");
-        sb.AppendLine("- `list_modules`: View all 12 modules in the BudgetFlow curriculum.");
+        sb.AppendLine($"- `list_modules`: View all {allModules.Count} modules in the BudgetFlow curriculum.");
         sb.AppendLine("- `get_module`: Read the lesson, code snippet, and hands-on exercise.");
         sb.AppendLine("- `get_example`: Retrieve focused, idiomatic code examples by topic.");
         sb.AppendLine("- `check_exercise`: Validate your implementation against learning goals.");
@@ -169,7 +169,7 @@ public class AspNetCoreTutorTools(
         };
     }
 
-    [McpServerTool, Description("Returns the full 12-module learning path with completion status and the student's current position.")]
+    [McpServerTool, Description("Returns the full learning path with completion status and the student's current position.")]
     public string list_modules()
     {
         var modules = curriculum.GetAllModules();

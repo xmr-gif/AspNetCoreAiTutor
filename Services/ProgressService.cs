@@ -191,6 +191,11 @@ public class ProgressService : IProgressService
     {
         try
         {
+            var dir = Path.GetDirectoryName(_progressFilePath);
+            if (!string.IsNullOrEmpty(dir))
+            {
+                Directory.CreateDirectory(dir);
+            }
             var toSave = progress ?? _currentProgress;
             var json = JsonSerializer.Serialize(toSave, JsonOptions);
             File.WriteAllText(_progressFilePath, json);
@@ -200,4 +205,34 @@ public class ProgressService : IProgressService
             Console.Error.WriteLine($"Warning: Could not write progress to {_progressFilePath}: {ex.Message}");
         }
     }
+}
+
+public class HttpSessionProgressService : IProgressService
+{
+    private readonly ProgressService _inner;
+
+    public HttpSessionProgressService(Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor)
+    {
+        var context = httpContextAccessor.HttpContext;
+        var rawId = context?.Request.Headers["X-Student-Id"].FirstOrDefault()
+                    ?? context?.Request.Headers["Mcp-Session-Id"].FirstOrDefault()
+                    ?? "default-http-session";
+
+        var sanitized = new string(rawId.Where(c => char.IsLetterOrDigit(c) || c == '-' || c == '_').Take(64).ToArray());
+        if (string.IsNullOrWhiteSpace(sanitized))
+        {
+            sanitized = "default-http-session";
+        }
+
+        var sessionPath = Path.Combine(AppContext.BaseDirectory, "data", "sessions", $"{sanitized}.json");
+        _inner = new ProgressService(sessionPath);
+    }
+
+    public StudentProgress GetProgress() => _inner.GetProgress();
+    public void SetExperienceLevel(ExperienceLevel level) => _inner.SetExperienceLevel(level);
+    public void UpdateModuleStatus(string moduleId, ModuleStatus status, string? notes = null) => _inner.UpdateModuleStatus(moduleId, status, notes);
+    public void RecordHintUsed(string moduleId) => _inner.RecordHintUsed(moduleId);
+    public void SetCurrentModule(string moduleId) => _inner.SetCurrentModule(moduleId);
+    public string GetProgressSummary(int totalModules) => _inner.GetProgressSummary(totalModules);
+    public void ResetProgress() => _inner.ResetProgress();
 }

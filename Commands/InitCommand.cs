@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -5,143 +6,186 @@ namespace AspNetCoreAiTutor.Commands;
 
 public static class InitCommand
 {
+    private static readonly JsonDocumentOptions LenientJsonOptions = new()
+    {
+        AllowTrailingCommas = true,
+        CommentHandling = JsonCommentHandling.Skip
+    };
+
+    private static readonly JsonSerializerOptions WriteJsonOptions = new()
+    {
+        WriteIndented = true
+    };
+
     public static int Execute(string[] args)
     {
         Console.WriteLine("""
         ============================================================
-           AspNetCoreAiTutor - Instant MCP Server Configuration
+           AspNetCoreAiTutor - MCP Server Setup
         ============================================================
         """);
 
         var cwd = Directory.GetCurrentDirectory();
         Console.WriteLine($"[1/3] Detecting environment in: {cwd}");
 
-        // Determine tool command
-        // Check if dotnet-tools.json exists in this folder or .config
-        var hasLocalManifest = File.Exists(Path.Combine(cwd, ".config", "dotnet-tools.json")) ||
-                               File.Exists(Path.Combine(cwd, "dotnet-tools.json"));
-
-        string command;
-        string[]? commandArgs = null;
-
-        if (hasLocalManifest)
+        var exitCode = ConfigureWorkspace(cwd, args);
+        if (exitCode != 0)
         {
-            Console.WriteLine(" -> Found local .NET tool manifest (.config/dotnet-tools.json).");
-            command = "dotnet";
-            commandArgs = ["tool", "run", "aspnetcore-ai-tutor"];
-        }
-        else
-        {
-            // Check global tool path
-            var userHome = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            var globalToolPath = Path.Combine(userHome, ".dotnet", "tools", "aspnetcore-ai-tutor");
-            if (OperatingSystem.IsWindows())
-            {
-                globalToolPath += ".exe";
-            }
-
-            if (File.Exists(globalToolPath))
-            {
-                Console.WriteLine($" -> Found global tool at: {globalToolPath}");
-                command = globalToolPath;
-            }
-            else
-            {
-                Console.WriteLine(" -> Using PATH command: aspnetcore-ai-tutor");
-                command = "aspnetcore-ai-tutor";
-            }
-        }
-
-        var mcpConfig = new JsonObject
-        {
-            ["mcpServers"] = new JsonObject
-            {
-                ["aspnetcore-ai-tutor"] = new JsonObject
-                {
-                    ["command"] = command
-                }
-            }
-        };
-
-        if (commandArgs != null && commandArgs.Length > 0)
-        {
-            var arr = new JsonArray();
-            foreach (var a in commandArgs) arr.Add(a);
-            mcpConfig["mcpServers"]!["aspnetcore-ai-tutor"]!["args"] = arr;
-        }
-
-        var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
-        var jsonString = mcpConfig.ToJsonString(jsonOptions);
-
-        Console.WriteLine("[2/3] Generating IDE configuration files...");
-
-        // 1. Root mcp.json (Used by Rider and Cursor)
-        var rootMcpPath = Path.Combine(cwd, "mcp.json");
-        WriteOrUpdateMcpJson(rootMcpPath, command, commandArgs);
-        Console.WriteLine($"  ✓ Created/Updated: {rootMcpPath}");
-
-        // 2. Cursor: .cursor/mcp.json (if .cursor dir exists or created)
-        var cursorDir = Path.Combine(cwd, ".cursor");
-        if (Directory.Exists(cursorDir) || args.Any(a => a.Equals("--cursor", StringComparison.OrdinalIgnoreCase)))
-        {
-            Directory.CreateDirectory(cursorDir);
-            var cursorMcp = Path.Combine(cursorDir, "mcp.json");
-            WriteOrUpdateMcpJson(cursorMcp, command, commandArgs);
-            Console.WriteLine($"  ✓ Created/Updated: {cursorMcp}");
-        }
-
-        // 3. VS Code: .vscode/mcp.json
-        var vscodeDir = Path.Combine(cwd, ".vscode");
-        if (Directory.Exists(vscodeDir) || args.Any(a => a.Equals("--vscode", StringComparison.OrdinalIgnoreCase)))
-        {
-            Directory.CreateDirectory(vscodeDir);
-            var vscodeMcp = Path.Combine(vscodeDir, "mcp.json");
-            WriteOrUpdateMcpJson(vscodeMcp, command, commandArgs);
-            Console.WriteLine($"  ✓ Created/Updated: {vscodeMcp}");
-        }
-
-        // 4. Claude Desktop: if --claude specified
-        if (args.Any(a => a.Equals("--claude", StringComparison.OrdinalIgnoreCase)))
-        {
-            ConfigureClaudeDesktop(command, commandArgs);
+            return exitCode;
         }
 
         Console.WriteLine("""
 
         [3/3] Ready to go!
         ------------------------------------------------------------
-        How to start in your IDE:
-          • JetBrains Rider:
-              Open Settings (Cmd+,) -> Tools -> Model Context Protocol (MCP)
-              The server will be detected from mcp.json!
-              Open AI Assistant chat and type:
-              "Start the ASP.NET Core AI tutor for beginner level."
+        Open your IDE AI Chat and say:
+          "Start the ASP.NET Core tutor"
 
-          • Cursor / VS Code:
-              Open AI Chat and type:
-              "Call start_tutor to begin my ASP.NET Core learning path."
-
-        Need hints or check your progress anytime:
-          Use `get_module`, `check_exercise`, or `get_hint`.
+        Optional flags for `aspnetcore-ai-tutor init`:
+          --rider      Configure Rider (mcp.json)
+          --cursor     Configure Cursor (.cursor/mcp.json)
+          --vscode     Configure VS Code (.vscode/mcp.json)
+          --vs         Configure Visual Studio (.mcp.json)
+          --claude     Configure Claude Desktop app
+          --scaffold   Create a starter ASP.NET Core MVC project here
         ============================================================
         """);
 
         return 0;
     }
 
-    private static void WriteOrUpdateMcpJson(string path, string command, string[]? args)
+    public static int ConfigureWorkspace(string cwd, string[] args)
+    {
+        if (args.Any(a => a.Equals("--scaffold", StringComparison.OrdinalIgnoreCase) ||
+                          a.Equals("--new-project", StringComparison.OrdinalIgnoreCase)))
+        {
+            ScaffoldStarterProject(cwd);
+        }
+
+        var hasLocalManifest = File.Exists(Path.Combine(cwd, ".config", "dotnet-tools.json")) ||
+                               File.Exists(Path.Combine(cwd, "dotnet-tools.json"));
+
+        var useAbsolutePath = args.Any(a => a.Equals("--absolute-path", StringComparison.OrdinalIgnoreCase));
+
+        string command;
+        string[] commandArgs;
+
+        if (hasLocalManifest)
+        {
+            Console.WriteLine(" -> Found local .NET tool manifest.");
+            command = "dotnet";
+            commandArgs = ["tool", "run", "aspnetcore-ai-tutor"];
+        }
+        else if (useAbsolutePath)
+        {
+            command = ResolveGlobalToolPath() ?? "aspnetcore-ai-tutor";
+            commandArgs = [];
+        }
+        else
+        {
+            // Keep workspace config portable (no /Users/<name> leak in Git repos)
+            command = "aspnetcore-ai-tutor";
+            commandArgs = [];
+        }
+
+        var wantRider = args.Any(a => a.Equals("--rider", StringComparison.OrdinalIgnoreCase));
+        var wantCursor = args.Any(a => a.Equals("--cursor", StringComparison.OrdinalIgnoreCase));
+        var wantVsCode = args.Any(a => a.Equals("--vscode", StringComparison.OrdinalIgnoreCase));
+        var wantVs = args.Any(a => a.Equals("--vs", StringComparison.OrdinalIgnoreCase));
+        var wantClaude = args.Any(a => a.Equals("--claude", StringComparison.OrdinalIgnoreCase));
+
+        var anyIdeFlag = wantRider || wantCursor || wantVsCode || wantVs || wantClaude;
+        if (!anyIdeFlag)
+        {
+            // Default out-of-the-box setup: Rider + Cursor + VS Code
+            wantRider = true;
+            wantCursor = true;
+            wantVsCode = true;
+        }
+
+        Console.WriteLine("[2/3] Generating IDE configuration files...");
+
+        try
+        {
+            if (wantRider)
+            {
+                var riderPath = Path.Combine(cwd, "mcp.json");
+                WriteOrUpdateMcpJson(riderPath, rootKey: "mcpServers", includeTypeStdio: false, command, commandArgs);
+                Console.WriteLine($"  ✓ Rider: {riderPath}");
+            }
+
+            if (wantCursor)
+            {
+                var cursorDir = Path.Combine(cwd, ".cursor");
+                Directory.CreateDirectory(cursorDir);
+                var cursorPath = Path.Combine(cursorDir, "mcp.json");
+                WriteOrUpdateMcpJson(cursorPath, rootKey: "mcpServers", includeTypeStdio: false, command, commandArgs);
+                Console.WriteLine($"  ✓ Cursor: {cursorPath}");
+            }
+
+            if (wantVsCode)
+            {
+                var vscodeDir = Path.Combine(cwd, ".vscode");
+                Directory.CreateDirectory(vscodeDir);
+                var vscodePath = Path.Combine(vscodeDir, "mcp.json");
+                WriteOrUpdateMcpJson(vscodePath, rootKey: "servers", includeTypeStdio: true, command, commandArgs);
+                Console.WriteLine($"  ✓ VS Code: {vscodePath}");
+            }
+
+            if (wantVs)
+            {
+                var vsPath = Path.Combine(cwd, ".mcp.json");
+                WriteOrUpdateMcpJson(vsPath, rootKey: "servers", includeTypeStdio: true, command, commandArgs);
+                Console.WriteLine($"  ✓ Visual Studio: {vsPath}");
+            }
+
+            if (wantClaude)
+            {
+                var claudeCommand = hasLocalManifest ? command : (ResolveGlobalToolPath() ?? command);
+                ConfigureClaudeDesktop(claudeCommand, commandArgs);
+            }
+
+            return 0;
+        }
+        catch (InvalidOperationException ex)
+        {
+            Console.Error.WriteLine($"  ✗ {ex.Message}");
+            return 1;
+        }
+    }
+
+    public static void WriteOrUpdateMcpJson(
+        string path,
+        string rootKey,
+        bool includeTypeStdio,
+        string command,
+        string[] args)
     {
         JsonObject root;
         if (File.Exists(path))
         {
-            try
-            {
-                var existing = File.ReadAllText(path);
-                root = JsonNode.Parse(existing)?.AsObject() ?? new JsonObject();
-            }
-            catch
+            var existing = File.ReadAllText(path);
+            if (string.IsNullOrWhiteSpace(existing))
             {
                 root = new JsonObject();
+            }
+            else
+            {
+                try
+                {
+                    var parsed = JsonNode.Parse(existing, documentOptions: LenientJsonOptions);
+                    if (parsed is not JsonObject obj)
+                    {
+                        throw new InvalidOperationException(
+                            $"Refusing to overwrite '{path}': root JSON value is not an object.");
+                    }
+                    root = obj;
+                }
+                catch (JsonException ex)
+                {
+                    throw new InvalidOperationException(
+                        $"Refusing to overwrite '{path}' because it contains invalid JSON ({ex.Message}). Fix it manually so existing servers are not lost.");
+                }
             }
         }
         else
@@ -149,30 +193,71 @@ public static class InitCommand
             root = new JsonObject();
         }
 
-        if (!root.ContainsKey("mcpServers") || root["mcpServers"] is not JsonObject)
+        if (!root.ContainsKey(rootKey) || root[rootKey] is not JsonObject)
         {
-            root["mcpServers"] = new JsonObject();
+            root[rootKey] = new JsonObject();
         }
 
-        var serverConfig = new JsonObject
+        var serverConfig = new JsonObject();
+        if (includeTypeStdio)
         {
-            ["command"] = command
-        };
-
-        if (args != null && args.Length > 0)
-        {
-            var arr = new JsonArray();
-            foreach (var a in args) arr.Add(a);
-            serverConfig["args"] = arr;
+            serverConfig["type"] = "stdio";
         }
+        serverConfig["command"] = command;
 
-        root["mcpServers"]!["aspnetcore-ai-tutor"] = serverConfig;
+        var arr = new JsonArray();
+        foreach (var a in args) arr.Add(a);
+        serverConfig["args"] = arr;
 
-        var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
-        File.WriteAllText(path, root.ToJsonString(jsonOptions));
+        root[rootKey]!["aspnetcore-ai-tutor"] = serverConfig;
+
+        File.WriteAllText(path, root.ToJsonString(WriteJsonOptions));
     }
 
-    private static void ConfigureClaudeDesktop(string command, string[]? args)
+    private static string? ResolveGlobalToolPath()
+    {
+        var userHome = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var globalToolPath = Path.Combine(userHome, ".dotnet", "tools", "aspnetcore-ai-tutor");
+        if (OperatingSystem.IsWindows())
+        {
+            globalToolPath += ".exe";
+        }
+
+        return File.Exists(globalToolPath) ? globalToolPath : null;
+    }
+
+    private static void ScaffoldStarterProject(string cwd)
+    {
+        var hasCsproj = Directory.GetFiles(cwd, "*.csproj", SearchOption.TopDirectoryOnly).Length > 0;
+        if (hasCsproj)
+        {
+            Console.WriteLine(" -> Existing .csproj detected; skipping starter scaffold.");
+            return;
+        }
+
+        Console.WriteLine(" -> Scaffolding starter BudgetFlow ASP.NET Core MVC project...");
+        try
+        {
+            var psi = new ProcessStartInfo
+            {
+                FileName = "dotnet",
+                Arguments = "new mvc -n BudgetFlow --output .",
+                WorkingDirectory = cwd,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+            using var proc = Process.Start(psi);
+            proc?.WaitForExit(30_000);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"  ! Could not scaffold starter project automatically: {ex.Message}");
+        }
+    }
+
+    private static void ConfigureClaudeDesktop(string command, string[] args)
     {
         string configPath;
         if (OperatingSystem.IsMacOS())
@@ -191,17 +276,10 @@ public static class InitCommand
             configPath = Path.Combine(home, ".config", "Claude", "claude_desktop_config.json");
         }
 
-        try
-        {
-            var dir = Path.GetDirectoryName(configPath);
-            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+        var dir = Path.GetDirectoryName(configPath);
+        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
 
-            WriteOrUpdateMcpJson(configPath, command, args);
-            Console.WriteLine($"  ✓ Configured Claude Desktop: {configPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"  ✗ Could not write Claude Desktop configuration: {ex.Message}");
-        }
+        WriteOrUpdateMcpJson(configPath, rootKey: "mcpServers", includeTypeStdio: false, command, args);
+        Console.WriteLine($"  ✓ Claude Desktop: {configPath}");
     }
 }
