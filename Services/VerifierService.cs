@@ -1,32 +1,64 @@
+using System.Text;
+using System.Text.RegularExpressions;
 using AspNetCoreAiTutor.Models;
 
 namespace AspNetCoreAiTutor.Services;
 
 public interface IVerifierService
 {
-    VerificationResult VerifyExercise(LearningModule module, string? studentCode = null, string? studentNotes = null, string? projectPath = null);
+    VerificationResult VerifyExercise(
+        LearningModule module,
+        string? studentCode = null,
+        string? studentNotes = null,
+        string? projectPath = null);
 }
 
 public class VerifierService : IVerifierService
 {
-    public VerificationResult VerifyExercise(LearningModule module, string? studentCode = null, string? studentNotes = null, string? projectPath = null)
+    private readonly IProjectBuildRunner _buildRunner;
+    private readonly bool _allowWorkspaceScan;
+
+    private static readonly char[] CodePunctuation = ['(', ')', '{', '}', '[', ']', '<', '>', '@', '=', ';', ':'];
+
+    public VerifierService(IProjectBuildRunner? buildRunner = null, bool allowWorkspaceScan = true)
+    {
+        _buildRunner = buildRunner ?? new DotNetBuildRunner();
+        _allowWorkspaceScan = allowWorkspaceScan;
+    }
+
+    public VerificationResult VerifyExercise(
+        LearningModule module,
+        string? studentCode = null,
+        string? studentNotes = null,
+        string? projectPath = null)
     {
         var result = new VerificationResult();
-        var codeToScan = studentCode ?? string.Empty;
+        var rawCode = studentCode ?? string.Empty;
+        string? scannedProjectDir = null;
 
-        // If no code was provided in the argument, look for relevant source files in the local workspace
-        if (string.IsNullOrWhiteSpace(codeToScan))
+        if (string.IsNullOrWhiteSpace(rawCode))
         {
-            codeToScan = ScanProjectFiles(projectPath);
+            if (!_allowWorkspaceScan)
+            {
+                result.Passed = false;
+                result.Summary = $"No code was provided for {module.Title}.";
+                result.Feedback = "Remote HTTP mode cannot scan your local disk. Pass your implementation via the `code` parameter.";
+                result.MissingChecks.AddRange(module.ExpectedOutcomes);
+                result.NextStepRecommendation = "Submit your C#/Razor code using the `code` parameter in `check_exercise`.";
+                return result;
+            }
+
+            (rawCode, scannedProjectDir) = ScanProjectFiles(projectPath);
         }
 
-        // If studentNotes looks like code or contains C#/Razor, include it
-        if (!string.IsNullOrWhiteSpace(studentNotes) && (studentNotes.Contains('{') || studentNotes.Contains("class ") || studentNotes.Contains("@")))
+        // Only include notes if they actually look like C#/Razor code
+        if (!string.IsNullOrWhiteSpace(studentNotes) &&
+            (studentNotes.Contains('{') || studentNotes.Contains("class ") || studentNotes.Contains('@')))
         {
-            codeToScan += "\n" + studentNotes;
+            rawCode += "\n" + studentNotes;
         }
 
-        if (string.IsNullOrWhiteSpace(codeToScan) && string.IsNullOrWhiteSpace(studentNotes))
+        if (string.IsNullOrWhiteSpace(rawCode))
         {
             result.Passed = false;
             result.Summary = $"No code was submitted and no local project files were found for {module.Title}.";
@@ -36,13 +68,42 @@ public class VerifierService : IVerifierService
             return result;
         }
 
-        // Evaluate expected outcomes against code
+        // Strip comments so students cannot bypass verification via comments
+        var strippedCode = StripComments(rawCode);
+
+        // Run real `dotnet build` gate when verifying a workspace project on disk
+        if (_allowWorkspaceScan && !string.IsNullOrWhiteSpace(scannedProjectDir))
+        {
+            var buildResult = _buildRunner.RunBuild(scannedProjectDir);
+            result.BuildResult = buildResult;
+
+            if (buildResult.Executed && !buildResult.Succeeded)
+            {
+                result.Passed = false;
+                result.Summary = $"Build failed for {module.Title}: `dotnet build` reported compiler errors.";
+                result.MissingChecks.AddRange(module.ExpectedOutcomes);
+                result.Feedback = GenerateBuildFailureFeedback(module, buildResult);
+                result.NextStepRecommendation = "Fix the compiler errors listed above so your project builds cleanly, then re-run `check_exercise`.";
+                return result;
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(strippedCode) || !HasCodeStructure(strippedCode))
+        {
+            result.Passed = false;
+            result.Summary = $"Submitted input for {module.Title} does not contain executable code (comments or plain text only).";
+            result.MissingChecks.AddRange(module.ExpectedOutcomes);
+            result.Feedback = GenerateConstructiveFeedback(module, result.MissingChecks);
+            result.NextStepRecommendation = "Implement real C#, Razor, or Dockerfile code and call `check_exercise` again.";
+            return result;
+        }
+
         var passedChecks = new List<string>();
         var missingChecks = new List<string>();
 
         foreach (var outcome in module.ExpectedOutcomes)
         {
-            if (MatchesOutcome(outcome, codeToScan, module.Id))
+            if (MatchesOutcome(outcome, strippedCode))
             {
                 passedChecks.Add(outcome);
             }
@@ -55,17 +116,16 @@ public class VerifierService : IVerifierService
         result.PassedChecks = passedChecks;
         result.MissingChecks = missingChecks;
 
-        // If at least 70% of checks pass, or if student code clearly implements the main goal
         var passRatio = module.ExpectedOutcomes.Count > 0
             ? (double)passedChecks.Count / module.ExpectedOutcomes.Count
             : 1.0;
 
-        result.Passed = passRatio >= 0.70;
+        result.Passed = passRatio >= 0.75;
 
         if (result.Passed)
         {
             result.Summary = $"Congratulations! You have successfully completed {module.Title} ({passedChecks.Count}/{module.ExpectedOutcomes.Count} criteria met).";
-            result.Feedback = GeneratePositiveFeedback(module, passedChecks, missingChecks);
+            result.Feedback = GeneratePositiveFeedback(module, passedChecks, missingChecks, result.BuildResult);
             result.NextStepRecommendation = "Great work! Proceed to the next module using `get_module` or check your overall journey with `list_modules`.";
         }
         else
@@ -78,86 +138,138 @@ public class VerifierService : IVerifierService
         return result;
     }
 
-    private static bool MatchesOutcome(string outcome, string code, string moduleId)
+    public static string StripComments(string code)
     {
-        var lowerCode = code.ToLowerInvariant();
-        var lowerOutcome = outcome.ToLowerInvariant();
+        if (string.IsNullOrEmpty(code)) return string.Empty;
 
-        // Specific heuristic checks based on keywords
-        if (lowerOutcome.Contains("layout") && (lowerCode.Contains("_layout") || lowerCode.Contains("@renderbody")))
-            return true;
-        if (lowerOutcome.Contains("rendersection") && (lowerCode.Contains("rendersection") || lowerCode.Contains("@section")))
-            return true;
-        if (lowerOutcome.Contains("viewstart") && lowerCode.Contains("_viewstart"))
-            return true;
-        if (lowerOutcome.Contains("validation") && (lowerCode.Contains("modelstate.isvalid") || lowerCode.Contains("asp-validation")))
-            return true;
-        if (lowerOutcome.Contains("form") && (lowerCode.Contains("asp-for") || lowerCode.Contains("asp-action") || lowerCode.Contains("<form")))
-            return true;
-        if ((lowerOutcome.Contains("file") || lowerOutcome.Contains("upload") || lowerOutcome.Contains("receipt")) && 
-            (lowerCode.Contains("iformfile") || lowerCode.Contains("multipart/form-data") || lowerCode.Contains("copytoasync")))
-            return true;
-        if (lowerOutcome.Contains("session") && (lowerCode.Contains("isession") || lowerCode.Contains("getstring") || lowerCode.Contains("setstring") || lowerCode.Contains("session")))
-            return true;
-        if (lowerOutcome.Contains("tempdata") && lowerCode.Contains("tempdata"))
-            return true;
-        if (lowerOutcome.Contains("filter") && (lowerCode.Contains("actionfilter") || lowerCode.Contains("onactionexecuting") || lowerCode.Contains("ifilter")))
-            return true;
-        if (lowerOutcome.Contains("middleware") && (lowerCode.Contains("imiddleware") || lowerCode.Contains("usemiddleware") || lowerCode.Contains("requestdelegate") || lowerCode.Contains("app.use")))
-            return true;
-        if ((lowerOutcome.Contains("servicecollection") || lowerOutcome.Contains("program.cs")) && (lowerCode.Contains("iservicecollection") || lowerCode.Contains("iapplicationbuilder") || lowerCode.Contains("this iservicecollection") || lowerCode.Contains("services.")))
-            return true;
-        if (lowerOutcome.Contains("cors") && (lowerCode.Contains("addcors") || lowerCode.Contains("usecors") || lowerCode.Contains("withorigins") || lowerCode.Contains("allowanyorigin")))
-            return true;
-        if ((lowerOutcome.Contains("ado") || lowerOutcome.Contains("sqlcommand") || lowerOutcome.Contains("sqlconnection")) &&
-            (lowerCode.Contains("sqlconnection") || lowerCode.Contains("sqlcommand") || lowerCode.Contains("parameters.add") || lowerCode.Contains("sqldatareader") || lowerCode.Contains("sqliteconnection")))
-            return true;
-        if (lowerOutcome.Contains("dbcontext") && (lowerCode.Contains("dbcontext") || lowerCode.Contains("dbset<")))
-            return true;
-        if (lowerOutcome.Contains("linq") && (lowerCode.Contains(".where(") || lowerCode.Contains(".groupby(") || lowerCode.Contains(".sum(") || lowerCode.Contains(".select(")))
-            return true;
-        if (lowerOutcome.Contains("pagination") && (lowerCode.Contains("skip(") || lowerCode.Contains("take(") || lowerCode.Contains("paginatedlist") || lowerCode.Contains("pageindex")))
-            return true;
-        if (lowerOutcome.Contains("solid") && (lowerCode.Contains("interface ") || lowerCode.Contains("addscoped<") || lowerCode.Contains("repository")))
-            return true;
-        if (lowerOutcome.Contains("problemdetails") && (lowerCode.Contains("problemdetails") || lowerCode.Contains("validationproblem") || lowerCode.Contains("typedresults") || lowerCode.Contains("createdataction")))
-            return true;
-        if (lowerOutcome.Contains("api") && (lowerCode.Contains("mapget") || lowerCode.Contains("mappost") || lowerCode.Contains("apicontroller") || lowerCode.Contains("httpget") || lowerCode.Contains("httpput") || lowerCode.Contains("httpdelete")))
-            return true;
-        if (lowerOutcome.Contains("jwt") && (lowerCode.Contains("jwtbearer") || lowerCode.Contains("authorize") || lowerCode.Contains("symmetricsecuritykey") || lowerCode.Contains("claimsidentity") || lowerCode.Contains("tokenvalidationparameters")))
-            return true;
-        if (lowerOutcome.Contains("cache") && (lowerCode.Contains("imemorycache") || lowerCode.Contains("idistributedcache") || lowerCode.Contains("getorcreate") || lowerCode.Contains("responsecache")))
-            return true;
-        if (lowerOutcome.Contains("yarp") || lowerOutcome.Contains("reverseproxy") || lowerOutcome.Contains("gateway"))
-        {
-            if (lowerCode.Contains("yarp") || lowerCode.Contains("reverseproxy") || lowerCode.Contains("mapreverseproxy") || lowerCode.Contains("transforms") || lowerCode.Contains("x-user-id"))
-                return true;
-        }
-        if (lowerOutcome.Contains("microservice") || lowerOutcome.Contains("messaging") || lowerOutcome.Contains("outbox"))
-        {
-            if (lowerCode.Contains("event") || lowerCode.Contains("publish") || lowerCode.Contains("consumer") || lowerCode.Contains("message") || lowerCode.Contains("outbox"))
-                return true;
-        }
-        if ((lowerOutcome.Contains("docker") || lowerOutcome.Contains("container")) && (lowerCode.Contains("from ") || lowerCode.Contains("entrypoint") || lowerCode.Contains("dockerfile") || lowerCode.Contains("aspnetcore_http_ports") || lowerCode.Contains("aspnet:") || lowerCode.Contains("dotnet publish")))
-            return true;
-        if (lowerOutcome.Contains("healthcheck") && (lowerCode.Contains("addhealthchecks") || lowerCode.Contains("maphealthchecks") || lowerCode.Contains("healthcheck") || lowerCode.Contains("/healthz")))
-            return true;
-
-        // Generic keyword matching: if any major key terms of the outcome are present in code
-        var keywords = lowerOutcome.Split(new[] { ' ', ',', '(', ')', '.', ':', '-', '/' }, StringSplitOptions.RemoveEmptyEntries)
-            .Where(w => w.Length > 4 && !new[] { "should", "using", "implement", "create", "support", "provide", "verify" }.Contains(w))
-            .ToList();
-
-        if (keywords.Count > 0)
-        {
-            var matchCount = keywords.Count(k => lowerCode.Contains(k));
-            return matchCount >= Math.Ceiling(keywords.Count * 0.4);
-        }
-
-        return true;
+        // Razor comments @* ... *@
+        var cleaned = Regex.Replace(code, @"@\*[\s\S]*?\*@", " ");
+        // HTML comments <!-- ... -->
+        cleaned = Regex.Replace(cleaned, @"<!--[\s\S]*?-->", " ");
+        // C# block comments /* ... */
+        cleaned = Regex.Replace(cleaned, @"/\*[\s\S]*?\*/", " ");
+        // C# single-line comments // ... (excluding URL schemes like http:// or https://)
+        cleaned = Regex.Replace(cleaned, @"(?<!:)//[^\r\n]*", " ");
+        return cleaned;
     }
 
-    private static string ScanProjectFiles(string? customPath = null)
+    private static bool HasCodeStructure(string strippedCode)
+    {
+        return strippedCode.IndexOfAny(CodePunctuation) >= 0 ||
+               Regex.IsMatch(strippedCode, @"(?im)^\s*FROM\s+\S+");
+    }
+
+    private static bool MatchesOutcome(string outcome, string strippedCode)
+    {
+        var lowerOutcome = outcome.ToLowerInvariant();
+
+        // Structural pattern checks on comment-stripped code
+        if (lowerOutcome.Contains("layout"))
+            return Regex.IsMatch(strippedCode, @"@RenderBody\s*\(\s*\)|Layout\s*=\s*""_Layout""|@RenderSection", RegexOptions.IgnoreCase);
+
+        if (lowerOutcome.Contains("rendersection"))
+            return Regex.IsMatch(strippedCode, @"RenderSection(Async)?\s*\(|@section\s+\w+", RegexOptions.IgnoreCase);
+
+        if (lowerOutcome.Contains("viewstart"))
+            return Regex.IsMatch(strippedCode, @"Layout\s*=\s*""_Layout""", RegexOptions.IgnoreCase);
+
+        if (lowerOutcome.Contains("validation") || lowerOutcome.Contains("modelstate"))
+            return Regex.IsMatch(strippedCode, @"ModelState\.IsValid|asp-validation-(for|summary)|\[(Required|Range|StringLength|DataType)", RegexOptions.IgnoreCase);
+
+        if (lowerOutcome.Contains("form"))
+            return Regex.IsMatch(strippedCode, @"<form\b[^>]*>|asp-for\s*=|asp-action\s*=", RegexOptions.IgnoreCase);
+
+        if (lowerOutcome.Contains("file") || lowerOutcome.Contains("upload") || lowerOutcome.Contains("receipt"))
+            return Regex.IsMatch(strippedCode, @"\bIFormFile\b|multipart/form-data|CopyToAsync\s*\(", RegexOptions.IgnoreCase);
+
+        if (lowerOutcome.Contains("session"))
+            return Regex.IsMatch(strippedCode, @"\bISession\b|HttpContext\.Session|\.(Get|Set)(String|Int32)\s*\(|AddSession\s*\(", RegexOptions.IgnoreCase);
+
+        if (lowerOutcome.Contains("tempdata"))
+            return Regex.IsMatch(strippedCode, @"TempData\s*\[|TempData\.ContainsKey", RegexOptions.IgnoreCase);
+
+        if (lowerOutcome.Contains("cookie") || lowerOutcome.Contains("currency"))
+            return Regex.IsMatch(strippedCode, @"Cookies\.Append\s*\(|new\s+CookieOptions\b|Request\.Cookies\[", RegexOptions.IgnoreCase);
+
+        if (lowerOutcome.Contains("redirect") || lowerOutcome.Contains("prg"))
+            return Regex.IsMatch(strippedCode, @"RedirectToAction\s*\(|RedirectToPage\s*\(|TypedResults\.Redirect", RegexOptions.IgnoreCase);
+
+        if (lowerOutcome.Contains("filter"))
+            return Regex.IsMatch(strippedCode, @":\s*(ActionFilterAttribute|IActionFilter|IAsyncActionFilter|IFilterMetadata)|OnActionExecuting\s*\(", RegexOptions.IgnoreCase);
+
+        if (lowerOutcome.Contains("middleware"))
+            return Regex.IsMatch(strippedCode, @"\bRequestDelegate\b|\bIMiddleware\b|UseMiddleware<|InvokeAsync\s*\(\s*HttpContext|app\.Use\s*\(", RegexOptions.IgnoreCase);
+
+        if (lowerOutcome.Contains("servicecollection") || lowerOutcome.Contains("program.cs"))
+            return Regex.IsMatch(strippedCode, @"this\s+IServiceCollection\b|IApplicationBuilder\b|builder\.Services\.", RegexOptions.IgnoreCase);
+
+        if (lowerOutcome.Contains("cors"))
+            return Regex.IsMatch(strippedCode, @"AddCors\s*\(|UseCors\s*\(|WithOrigins\s*\(|AllowAnyOrigin\s*\(", RegexOptions.IgnoreCase);
+
+        if (lowerOutcome.Contains("ado") || lowerOutcome.Contains("sqlcommand") || lowerOutcome.Contains("sqlconnection"))
+            return Regex.IsMatch(strippedCode, @"\b(SqlConnection|SqliteConnection|SqlCommand|SqlDataReader)\b|Parameters\.Add(WithValue)?\s*\(", RegexOptions.IgnoreCase);
+
+        if (lowerOutcome.Contains("dbcontext") || lowerOutcome.Contains("ef core") || lowerOutcome.Contains("migration"))
+            return Regex.IsMatch(strippedCode, @":\s*DbContext\b|DbSet<\s*\w+\s*>|IEntityTypeConfiguration<|HasPrecision\s*\(\s*18\s*,\s*2\s*\)|AddDbContext<", RegexOptions.IgnoreCase);
+
+        if (lowerOutcome.Contains("decimal") || lowerOutcome.Contains("precision"))
+            return Regex.IsMatch(strippedCode, @"HasPrecision\s*\(\s*18\s*,\s*2\s*\)|decimal\s*\(\s*18\s*,\s*2\s*\)", RegexOptions.IgnoreCase);
+
+        if (lowerOutcome.Contains("seed"))
+            return Regex.IsMatch(strippedCode, @"HasData\s*\(|UseSeeding|EnsureCreated", RegexOptions.IgnoreCase);
+
+        if (lowerOutcome.Contains("linq") || lowerOutcome.Contains("groupby"))
+            return Regex.IsMatch(strippedCode, @"\.(Where|GroupBy|Select|Sum|SumAsync|OrderByDescending)\s*\(|AsNoTracking\s*\(", RegexOptions.IgnoreCase);
+
+        if (lowerOutcome.Contains("asnotracking"))
+            return Regex.IsMatch(strippedCode, @"\.AsNoTracking\s*\(\s*\)", RegexOptions.IgnoreCase);
+
+        if (lowerOutcome.Contains("pagination") || lowerOutcome.Contains("paginatedlist"))
+            return Regex.IsMatch(strippedCode, @"\.Skip\s*\(.*\)\s*\.Take\s*\(|class\s+PaginatedList<|HasPreviousPage|HasNextPage", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+
+        if (lowerOutcome.Contains("solid") || lowerOutcome.Contains("repository") || lowerOutcome.Contains("interface"))
+            return Regex.IsMatch(strippedCode, @"\binterface\s+I\w+|AddScoped<\s*I\w+\s*,", RegexOptions.IgnoreCase);
+
+        if (lowerOutcome.Contains("problemdetails") || lowerOutcome.Contains("typedresults"))
+            return Regex.IsMatch(strippedCode, @"\bProblemDetails\b|ValidationProblem\s*\(|TypedResults\.\w+\s*\(|CreatedAtAction\s*\(", RegexOptions.IgnoreCase);
+
+        if (lowerOutcome.Contains("api") || lowerOutcome.Contains("mapgroup") || lowerOutcome.Contains("openapi"))
+            return Regex.IsMatch(strippedCode, @"Map(Group|Get|Post|Put|Delete)\s*\(|\[ApiController\]|\[(HttpGet|HttpPost|HttpPut|HttpDelete)", RegexOptions.IgnoreCase);
+
+        if (lowerOutcome.Contains("jwt") || lowerOutcome.Contains("authorize") || lowerOutcome.Contains("token"))
+            return Regex.IsMatch(strippedCode, @"AddJwtBearer\s*\(|TokenValidationParameters|SymmetricSecurityKey|\[Authorize\]|RequireAuthorization\s*\(|ClaimTypes\.NameIdentifier", RegexOptions.IgnoreCase);
+
+        if (lowerOutcome.Contains("cache") || lowerOutcome.Contains("eviction"))
+            return Regex.IsMatch(strippedCode, @"\b(IMemoryCache|IDistributedCache)\b|GetOrCreateAsync\s*\(|\.(Remove|Set)\s*\(", RegexOptions.IgnoreCase);
+
+        if (lowerOutcome.Contains("background") || lowerOutcome.Contains("worker") || lowerOutcome.Contains("iscopes") || lowerOutcome.Contains("servicescope"))
+            return Regex.IsMatch(strippedCode, @":\s*BackgroundService\b|IServiceScopeFactory|CreateScope\s*\(|PeriodicTimer", RegexOptions.IgnoreCase);
+
+        if (lowerOutcome.Contains("yarp") || lowerOutcome.Contains("reverseproxy") || lowerOutcome.Contains("gateway"))
+            return Regex.IsMatch(strippedCode, @"AddReverseProxy\s*\(|MapReverseProxy\s*\(|X-User-Id|ReverseProxy", RegexOptions.IgnoreCase);
+
+        if (lowerOutcome.Contains("microservice") || lowerOutcome.Contains("outbox") || lowerOutcome.Contains("event"))
+            return Regex.IsMatch(strippedCode, @"\bOutboxMessage\b|IntegrationEvent|BeginTransactionAsync\s*\(|IHttpClientFactory|AddHttpClient", RegexOptions.IgnoreCase);
+
+        if (lowerOutcome.Contains("docker") || lowerOutcome.Contains("container"))
+            return Regex.IsMatch(strippedCode, @"(?im)^\s*FROM\s+\S+|\bENTRYPOINT\s*\[|ASPNETCORE_HTTP_PORTS|dotnet\s+publish", RegexOptions.IgnoreCase);
+
+        if (lowerOutcome.Contains("healthcheck") || lowerOutcome.Contains("health"))
+            return Regex.IsMatch(strippedCode, @"AddHealthChecks\s*\(|MapHealthChecks\s*\(", RegexOptions.IgnoreCase);
+
+        // Strict fallback: require code structure AND >= 65% of meaningful technical tokens in stripped code
+        var lowerCode = strippedCode.ToLowerInvariant();
+        var keywords = lowerOutcome.Split([' ', ',', '(', ')', '.', ':', '-', '/', '`', '"', '\''], StringSplitOptions.RemoveEmptyEntries)
+            .Where(w => w.Length > 4 && !new[] { "should", "using", "implement", "create", "support", "provide", "verify", "based", "without", "within", "during" }.Contains(w))
+            .Distinct()
+            .ToList();
+
+        if (keywords.Count == 0) return false;
+        var matchCount = keywords.Count(k => Regex.IsMatch(lowerCode, $@"\b{Regex.Escape(k)}\b"));
+        return matchCount >= Math.Ceiling(keywords.Count * 0.65);
+    }
+
+    private static (string Code, string? ProjectDir) ScanProjectFiles(string? customPath = null)
     {
         try
         {
@@ -168,10 +280,8 @@ public class VerifierService : IVerifierService
                 searchRoots.Add(Path.GetFullPath(customPath));
             }
 
-            var cwd = Directory.GetCurrentDirectory();
-            searchRoots.Add(cwd);
+            searchRoots.Add(Directory.GetCurrentDirectory());
 
-            // Also check environment variables if set by IDEs
             var envDirs = new[] { "WORKSPACE_ROOT", "PROJECT_DIR", "IDEA_INITIAL_DIRECTORY" };
             foreach (var envVar in envDirs)
             {
@@ -182,7 +292,6 @@ public class VerifierService : IVerifierService
                 }
             }
 
-            // Look for any directory containing a .csproj or .sln
             string? projectDir = null;
             foreach (var root in searchRoots)
             {
@@ -193,11 +302,9 @@ public class VerifierService : IVerifierService
                     break;
                 }
 
-                // Check 1 level down
                 try
                 {
-                    var subdirs = Directory.GetDirectories(root);
-                    foreach (var sub in subdirs)
+                    foreach (var sub in Directory.GetDirectories(root))
                     {
                         if (Directory.GetFiles(sub, "*.csproj", SearchOption.TopDirectoryOnly).Length > 0)
                         {
@@ -211,7 +318,7 @@ public class VerifierService : IVerifierService
                 if (projectDir != null) break;
             }
 
-            var targetDir = projectDir ?? searchRoots.First();
+            var targetDir = projectDir ?? searchRoots[0];
             var extensions = new[] { "*.cs", "*.cshtml", "*.json", "*Dockerfile*", "*.dockerignore", "*.yml", "*.yaml" };
             var candidateFiles = new List<string>();
 
@@ -226,9 +333,9 @@ public class VerifierService : IVerifierService
                 candidateFiles.AddRange(files);
             }
 
-            if (candidateFiles.Count == 0) return string.Empty;
+            if (candidateFiles.Count == 0) return (string.Empty, projectDir);
 
-            var aggregated = new System.Text.StringBuilder();
+            var aggregated = new StringBuilder();
             foreach (var file in candidateFiles)
             {
                 try
@@ -238,18 +345,42 @@ public class VerifierService : IVerifierService
                 }
                 catch { }
             }
-            return aggregated.ToString();
+            return (aggregated.ToString(), projectDir);
         }
         catch
         {
-            return string.Empty;
+            return (string.Empty, null);
         }
     }
 
-    private static string GeneratePositiveFeedback(LearningModule module, List<string> passed, List<string> missing)
+    private static string GenerateBuildFailureFeedback(LearningModule module, BuildCheckResult build)
     {
-        var fb = new System.Text.StringBuilder();
+        var fb = new StringBuilder();
+        fb.AppendLine($"Before checking patterns for **{module.Title}**, your project must compile cleanly.");
+        fb.AppendLine($"\n**Build Status:** {build.Summary}");
+        if (build.Diagnostics.Count > 0)
+        {
+            fb.AppendLine("\n**Compiler Diagnostics:**");
+            foreach (var d in build.Diagnostics)
+            {
+                fb.AppendLine($"- `{d}`");
+            }
+        }
+        return fb.ToString();
+    }
+
+    private static string GeneratePositiveFeedback(
+        LearningModule module,
+        List<string> passed,
+        List<string> missing,
+        BuildCheckResult? build)
+    {
+        var fb = new StringBuilder();
         fb.AppendLine($"Outstanding work on **{module.Title}**! You implemented the core mechanics cleanly.");
+        if (build is { Executed: true, Succeeded: true })
+        {
+            fb.AppendLine($"\n**Build Check:** [x] {build.Summary}");
+        }
         fb.AppendLine("\n**Verified Aspects:**");
         foreach (var p in passed)
         {
@@ -265,21 +396,10 @@ public class VerifierService : IVerifierService
             }
         }
 
-        if (module.Id.Equals("module-02", StringComparison.OrdinalIgnoreCase))
+        if (!string.IsNullOrWhiteSpace(module.PostCompletionStory))
         {
             fb.AppendLine("\n---");
-            fb.AppendLine("### 📖 Senior Architect Story: The 'Over-Posting' Incident & The Birth of DTOs\n");
-            fb.AppendLine("> **Imagine this scenario:** BudgetFlow is running in production. To save time, an engineer binds the HTTP form directly to the core database entity: `Transaction`.");
-            fb.AppendLine("> That entity has sensitive internal properties: `Id`, `UserId`, `IsAdminVerified`, and `AuditHash`.");
-            fb.AppendLine(">");
-            fb.AppendLine("> An observant user opens browser DevTools, inspects the form, and slips in a hidden input: `<input type=\"hidden\" name=\"IsAdminVerified\" value=\"true\" />`.");
-            fb.AppendLine("> Because ASP.NET Core binds every matching property by default, it eagerly sets `IsAdminVerified = true` and saves it straight into the database! This is the classic **Over-Posting (Mass Assignment)** vulnerability.");
-            fb.AppendLine("> And when the server returns the model back, it accidentally leaks internal audit hashes to the client.");
-            fb.AppendLine("\n**The Architectural Fix: DTOs (Data Transfer Objects)**");
-            fb.AppendLine("- **Request DTO (`TransactionCreateRequestDto`)**: A strict security guard at the door. It accepts *only* the specific fields the client is permitted to provide (`Amount`, `Category`, `Description`). Malicious injected fields are completely ignored.");
-            fb.AppendLine("- **Response DTO (`TransactionResponseDto`)**: A curated delivery box. It exposes *only* the safe, formatted data the consumer needs to see, shielding your database schema and secrets.");
-            fb.AppendLine("- **Domain Model (`Transaction`)**: Kept pure and private inside your business logic and database.");
-            fb.AppendLine("\n*Keep this architectural boundary in mind as we expand BudgetFlow into APIs and database persistence!*");
+            fb.AppendLine(module.PostCompletionStory);
         }
 
         return fb.ToString();
@@ -287,8 +407,8 @@ public class VerifierService : IVerifierService
 
     private static string GenerateConstructiveFeedback(LearningModule module, List<string> missing)
     {
-        var fb = new System.Text.StringBuilder();
-        fb.AppendLine($"Your solution for **{module.Title}** is taking great shape, but a few key requirements are still missing:");
+        var fb = new StringBuilder();
+        fb.AppendLine($"Your solution for **{module.Title}** is taking shape, but key implementation elements are still missing:");
         fb.AppendLine("\n**Areas to Address:**");
         foreach (var m in missing)
         {

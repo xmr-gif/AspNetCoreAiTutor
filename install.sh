@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 
 echo "============================================================"
 echo "    Installing ASP.NET Core AI Tutor MCP Server (.NET 10)"
@@ -13,15 +13,25 @@ fi
 # Check dotnet installation
 if ! command -v dotnet >/dev/null 2>&1; then
     echo "Error: .NET SDK is not installed or not in PATH."
-    echo "Please download and install .NET 9 or 10 from: https://dot.net"
+    echo "Please download and install .NET 10 SDK from: https://dot.net"
     exit 1
 fi
 
 DOTNET_VERSION=$(dotnet --version)
+DOTNET_MAJOR=$(echo "$DOTNET_VERSION" | cut -d. -f1)
 echo "Found .NET SDK: $DOTNET_VERSION"
 
+if [ "$DOTNET_MAJOR" -lt 9 ] 2>/dev/null; then
+    echo "Error: .NET 9 or .NET 10 SDK is required (found $DOTNET_VERSION). Download from https://dot.net"
+    exit 1
+fi
+
 echo "Installing / Updating AspNetCoreAiTutor global tool..."
-dotnet tool update -g AspNetCoreAiTutor 2>/dev/null || dotnet tool install -g AspNetCoreAiTutor
+if dotnet tool list -g | grep -qi "aspnetcoreaitutor"; then
+    dotnet tool update -g AspNetCoreAiTutor
+else
+    dotnet tool install -g AspNetCoreAiTutor
+fi
 
 # Resolve tool path
 TOOL_PATH="$HOME/.dotnet/tools/aspnetcore-ai-tutor"
@@ -36,5 +46,5 @@ echo "Configuring IDE in current directory..."
 echo ""
 echo "============================================================"
 echo "Installation complete!"
-echo "Open JetBrains Rider, Cursor, or VS Code to begin learning."
+echo "Open Rider, Visual Studio, Cursor, VS Code, or Claude Desktop."
 echo "============================================================"

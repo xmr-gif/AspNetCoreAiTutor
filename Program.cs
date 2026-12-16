@@ -26,10 +26,14 @@ if (args.Any(a => a.Equals("--help", StringComparison.OrdinalIgnoreCase) || a.Eq
       dotnet AspNetCoreAiTutor.dll [options]
 
     Commands:
-      init                       Create or update mcp.json for Rider, Cursor, and VS Code.
-        --cursor                 Explicitly create .cursor/mcp.json.
-        --vscode                 Explicitly create .vscode/mcp.json.
-        --claude                 Also configure Claude Desktop app.
+      init                       Create or update MCP config in the current project.
+        --rider                  Create/update mcp.json (JetBrains Rider).
+        --cursor                 Create/update .cursor/mcp.json (Cursor).
+        --vscode                 Create/update .vscode/mcp.json (VS Code "servers" schema).
+        --vs                     Create/update .mcp.json (Visual Studio "servers" schema).
+        --claude                 Configure Claude Desktop app config.
+        --scaffold               Scaffold a starter ASP.NET Core MVC project if empty.
+        --absolute-path          Write full tool path instead of portable command name.
 
     Options:
       --transport <stdio|http>   Transport protocol to use (default: stdio).
@@ -85,9 +89,10 @@ if (isHttp)
         }
     }
 
+    webBuilder.Services.AddHttpContextAccessor();
     webBuilder.Services.AddSingleton<ICurriculumService, CurriculumService>();
-    webBuilder.Services.AddSingleton<IProgressService, ProgressService>();
-    webBuilder.Services.AddSingleton<IVerifierService, VerifierService>();
+    webBuilder.Services.AddScoped<IProgressService, HttpSessionProgressService>();
+    webBuilder.Services.AddSingleton<IVerifierService>(_ => new VerifierService(new DotNetBuildRunner(), allowWorkspaceScan: false));
 
     webBuilder.Services
         .AddMcpServer()

@@ -34,6 +34,7 @@ public class LearningModule
     public List<ModuleHint> Hints { get; set; } = new();
     public string ContentPath { get; set; } = string.Empty;
     public string ExampleTopic { get; set; } = string.Empty;
+    public string? PostCompletionStory { get; set; }
 }
 
 public class ModuleProgressRecord
@@ -58,6 +59,14 @@ public class StudentProgress
     public int GetTotalCount(int totalModules) => totalModules;
 }
 
+public class BuildCheckResult
+{
+    public bool Executed { get; set; }
+    public bool Succeeded { get; set; }
+    public List<string> Diagnostics { get; set; } = new();
+    public string Summary { get; set; } = string.Empty;
+}
+
 public class VerificationResult
 {
     public bool Passed { get; set; }
@@ -66,4 +75,5 @@ public class VerificationResult
     public List<string> MissingChecks { get; set; } = new();
     public string Feedback { get; set; } = string.Empty;
     public string NextStepRecommendation { get; set; } = string.Empty;
+    public BuildCheckResult? BuildResult { get; set; }
 }

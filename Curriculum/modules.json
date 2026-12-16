@@ -72,7 +72,8 @@
       }
     ],
     "contentPath": "Curriculum/Modules/module-02.md",
-    "exampleTopic": "forms"
+    "exampleTopic": "forms",
+    "postCompletionStory": "### 📖 Senior Architect Story: The 'Over-Posting' Incident & The Birth of DTOs\n\n> **Imagine this scenario:** BudgetFlow is running in production. To save time, an engineer binds the HTTP form directly to the core database entity: `Transaction`.\n> That entity has sensitive internal properties: `Id`, `UserId`, `IsAdminVerified`, and `AuditHash`.\n>\n> An observant user opens browser DevTools, inspects the form, and slips in a hidden input: `<input type=\"hidden\" name=\"IsAdminVerified\" value=\"true\" />`.\n> Because ASP.NET Core binds every matching property by default, it eagerly sets `IsAdminVerified = true` and saves it straight into the database! This is the classic **Over-Posting (Mass Assignment)** vulnerability.\n> And when the server returns the model back, it accidentally leaks internal audit hashes to the client.\n\n**The Architectural Fix: DTOs (Data Transfer Objects)**\n- **Request DTO (`TransactionCreateRequestDto`)**: A strict security guard at the door. It accepts *only* the specific fields the client is permitted to provide (`Amount`, `Category`, `Description`). Malicious injected fields are completely ignored.\n- **Response DTO (`TransactionResponseDto`)**: A curated delivery box. It exposes *only* the safe, formatted data the consumer needs to see, shielding your database schema and secrets.\n- **Domain Model (`Transaction`)**: Kept pure and private inside your business logic and database.\n\n*Keep this architectural boundary in mind as we expand BudgetFlow into APIs and database persistence!*"
   },
   {
     "id": "module-03",
