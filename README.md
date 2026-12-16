@@ -166,3 +166,13 @@ dotnet tool install -g --add-source ./nupkg AspNetCoreAiTutor
 11. **Caching & Background Processing** — `IMemoryCache`, `IDistributedCache`, `BackgroundService` + `IServiceScopeFactory`.
 12. **Microservices, API Gateway (YARP) & Event-Driven Architecture** — YARP reverse proxy, token offloading, Transactional Outbox.
 13. **Production Deployment, Docker & Cloud Hosting** — Multi-stage Dockerfiles, health checks, migration bundles, CI/CD.
+
+---
+
+## Running Tests
+
+Run the automated xUnit test suite (`CurriculumService`, `ProgressService`, `VerifierService` + `DotNetBuildRunner`, and `InitCommand`):
+
+```bash
+dotnet test tests/AspNetCoreAiTutor.Tests/AspNetCoreAiTutor.Tests.csproj
+```
