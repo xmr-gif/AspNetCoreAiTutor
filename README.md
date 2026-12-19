@@ -1,4 +1,4 @@
-# AspNetCoreAiTutor – Model Context Protocol (MCP) Server
+# <img src="assets/dotnet-logo.svg" alt=".NET" width="40" height="40" align="absmiddle" /> AspNetCoreAiTutor
 
 [![NuGet Package](https://img.shields.io/badge/nuget-AspNetCoreAiTutor-004880?logo=nuget&logoColor=white)](https://www.nuget.org/packages/AspNetCoreAiTutor)
 [![NuGet Version](https://img.shields.io/nuget/v/AspNetCoreAiTutor.svg?logo=nuget&logoColor=white&label=NuGet)](https://www.nuget.org/packages/AspNetCoreAiTutor)
@@ -6,20 +6,13 @@
 [![MCP: Official SDK](https://img.shields.io/badge/MCP-ModelContextProtocol-24292e?logo=anthropic)](https://modelcontextprotocol.io/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**AspNetCoreAiTutor** is an interactive AI Tutor MCP server written in C# / .NET 10 that guides software engineers through mastering ASP.NET Core backend development by building **BudgetFlow** (a personal finance tracker).
+**AspNetCoreAiTutor** is an interactive Model Context Protocol (MCP) server written in C# / .NET 10 that guides software engineers through mastering ASP.NET Core backend development by building **BudgetFlow** (a personal finance tracker).
 
-```mermaid
-flowchart LR
-    A["1. Explain Concept"] --> B["2. Show Small Example"]
-    B --> C["3. Give Exercise"]
-    C --> D["4. Student Implements"]
-    D --> E["5. Build & Check Code"]
-    E --> F["6. Progressive Hints on Demand"]
-```
+![AspNetCoreAiTutor Architecture and Learning Cycle](assets/tutor-workflow.svg)
 
 ---
 
-## Quickstart (Under 2 Minutes)
+## <img src="assets/icons/quickstart.svg" alt="" width="20" height="20" align="absmiddle" /> Quickstart (Under 2 Minutes)
 
 **Prerequisite:** [.NET 10 SDK](https://dot.net) (also compatible with .NET 9 SDK).
 
@@ -42,7 +35,7 @@ Open AI Chat in Rider, Visual Studio, Cursor, VS Code, or Claude Desktop and say
 
 ---
 
-## Core Tools Reference
+## <img src="assets/icons/tools.svg" alt="" width="20" height="20" align="absmiddle" /> Core Tools Reference
 
 | Tool | Description | Parameters |
 | :--- | :--- | :--- |
@@ -56,7 +49,7 @@ Open AI Chat in Rider, Visual Studio, Cursor, VS Code, or Claude Desktop and say
 
 ---
 
-## IDE Configuration Reference
+## <img src="assets/icons/ide.svg" alt="" width="20" height="20" align="absmiddle" /> IDE Configuration Reference
 
 ### JetBrains Rider (`mcp.json`)
 `aspnetcore-ai-tutor init --rider` creates `mcp.json`:
@@ -104,7 +97,7 @@ Run `aspnetcore-ai-tutor init --claude` to configure `~/Library/Application Supp
 
 ---
 
-## Docker & Remote HTTP/SSE Hosting
+## <img src="assets/icons/docker.svg" alt="" width="20" height="20" align="absmiddle" /> Docker & Remote HTTP/SSE Hosting
 
 Run the server remotely over HTTP/SSE (`--transport http` or `--http`):
 ```bash
@@ -151,7 +144,7 @@ dotnet tool install -g --add-source ./nupkg AspNetCoreAiTutor
 
 ---
 
-## Curriculum Roadmap (13 Modules)
+## <img src="assets/icons/roadmap.svg" alt="" width="20" height="20" align="absmiddle" /> Curriculum Roadmap (13 Modules)
 
 1. **Layouts & Dashboard Architecture** — `_ViewStart`, `_Layout`, `@RenderBody`, `@RenderSection`, summary cards.
 2. **Forms, Model Binding, Validation & DTO Architecture** — ViewModels, Tag Helpers, Data Annotations, `IFormFile`, over-posting protection.
@@ -169,7 +162,7 @@ dotnet tool install -g --add-source ./nupkg AspNetCoreAiTutor
 
 ---
 
-## Running Tests
+## <img src="assets/icons/tests.svg" alt="" width="20" height="20" align="absmiddle" /> Running Tests
 
 Run the automated xUnit test suite (`CurriculumService`, `ProgressService`, `VerifierService` + `DotNetBuildRunner`, and `InitCommand`):
 

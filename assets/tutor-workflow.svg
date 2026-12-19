@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 560" width="1120" height="560" role="img" aria-label="Comparison between passive AI prompts and AspNetCoreAiTutor MCP Server">
+  <!-- Outer dark frame -->
+  <rect x="0" y="0" width="1120" height="560" rx="20" fill="#0D0F14" />
+
+  <!-- =================================================================== -->
+  <!-- TOP BAND: 1. Passive AI Prompts (Unverified)                        -->
+  <!-- =================================================================== -->
+  <rect x="20" y="20" width="1080" height="248" rx="16" fill="#151821" stroke="#262B38" stroke-width="1.5" />
+  <text x="46" y="60" fill="#FFFFFF" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="22" font-weight="700" letter-spacing="-0.2">
+    1. Passive AI Prompts: boilerplate written for you (no verification)
+  </text>
+
+  <!-- Left dashed box -->
+  <rect x="46" y="108" width="176" height="112" rx="14" fill="#1C202B" stroke="#3E4659" stroke-width="2" stroke-dasharray="6 6" />
+  <text x="134" y="157" text-anchor="middle" fill="#E5E7EB" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="600">Student IDE</text>
+  <text x="134" y="182" text-anchor="middle" fill="#8B94A6" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="14">Rider · Cursor</text>
+
+  <!-- Dotted connector + crimson X circle -->
+  <line x1="224" y1="164" x2="306" y2="164" stroke="#4B5563" stroke-width="2.5" stroke-dasharray="3 6" />
+  <circle cx="265" cy="164" r="18" fill="#E11D48" />
+  <line x1="258" y1="157" x2="272" y2="171" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" />
+  <line x1="272" y1="157" x2="258" y2="171" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" />
+
+  <!-- Center crimson container -->
+  <rect x="308" y="84" width="548" height="160" rx="16" fill="#E1103F" />
+  <text x="582" y="106" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" font-weight="700">Unverified AI Chat (black box)</text>
+
+  <!-- Inner White Card 1 -->
+  <rect x="328" y="116" width="228" height="110" rx="12" fill="#FFFFFF" />
+  <text x="442" y="164" text-anchor="middle" fill="#111827" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="16" font-weight="700">Prompt -&gt; Copy</text>
+  <text x="442" y="191" text-anchor="middle" fill="#E1103F" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="600">Zero Retention</text>
+
+  <!-- White bidirectional arrow -->
+  <line x1="566" y1="171" x2="598" y2="171" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" />
+  <polyline points="573,164 565,171 573,178" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+  <polyline points="591,164 599,171 591,178" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Inner White Card 2 -->
+  <rect x="608" y="116" width="228" height="110" rx="12" fill="#FFFFFF" />
+  <text x="722" y="164" text-anchor="middle" fill="#111827" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="16" font-weight="700">No dotnet build</text>
+  <text x="722" y="191" text-anchor="middle" fill="#4B5563" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="500">Unchecked Code</text>
+
+  <!-- Right arrow -->
+  <line x1="868" y1="164" x2="904" y2="164" stroke="#E5E7EB" stroke-width="2.5" stroke-linecap="round" />
+  <polyline points="897,157 905,164 897,171" fill="none" stroke="#E5E7EB" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Right pure-white card -->
+  <rect x="916" y="108" width="158" height="112" rx="14" fill="#FFFFFF" />
+  <text x="995" y="157" text-anchor="middle" fill="#111827" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="16" font-weight="700">Boilerplate</text>
+  <text x="995" y="182" text-anchor="middle" fill="#4B5563" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="500">Forgotten</text>
+
+  <!-- =================================================================== -->
+  <!-- BOTTOM BAND: 2. AspNetCoreAiTutor MCP Server                        -->
+  <!-- =================================================================== -->
+  <rect x="20" y="288" width="1080" height="252" rx="16" fill="#7C2AE8" />
+  <text x="46" y="328" fill="#FFFFFF" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="22" font-weight="700" letter-spacing="-0.2">
+    2. AspNetCoreAiTutor MCP Server: active architecture &amp; real build checks
+  </text>
+
+  <!-- Embedded mini .NET badge -->
+  <rect x="1012" y="302" width="62" height="32" rx="8" fill="#512BD4" stroke="rgba(255,255,255,0.45)" stroke-width="1.5" />
+  <text x="1043" y="324" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" font-weight="700">.NET</text>
+
+  <!-- Left solid black card -->
+  <rect x="46" y="376" width="176" height="112" rx="14" fill="#0E1016" />
+  <text x="134" y="425" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="700">Student IDE</text>
+  <text x="134" y="450" text-anchor="middle" fill="#A1A8B8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="14">BudgetFlow</text>
+
+  <!-- Bidirectional arrow + MCP stdio label -->
+  <text x="265" y="414" text-anchor="middle" fill="#FFFFFF" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5" font-weight="600">MCP stdio</text>
+  <line x1="233" y1="432" x2="297" y2="432" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" />
+  <polyline points="240,425 232,432 240,439" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+  <polyline points="290,425 298,432 290,439" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Center lighter-purple container -->
+  <rect x="308" y="352" width="548" height="160" rx="16" fill="#924BF5" />
+  <text x="582" y="374" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" font-weight="700">AspNetCoreAiTutor (13 Modules · 7 MCP Tools)</text>
+
+  <!-- Inner White Card 1 -->
+  <rect x="328" y="384" width="228" height="110" rx="12" fill="#FFFFFF" />
+  <text x="442" y="432" text-anchor="middle" fill="#111827" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="16" font-weight="700">get_module()</text>
+  <text x="442" y="459" text-anchor="middle" fill="#7C2AE8" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="600">Socratic Cycle + Hints</text>
+
+  <!-- White bidirectional arrow -->
+  <line x1="566" y1="439" x2="598" y2="439" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" />
+  <polyline points="573,432 565,439 573,446" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+  <polyline points="591,432 599,439 591,446" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Inner White Card 2 -->
+  <rect x="608" y="384" width="228" height="110" rx="12" fill="#FFFFFF" />
+  <text x="722" y="432" text-anchor="middle" fill="#111827" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="16" font-weight="700">check_exercise()</text>
+  <text x="722" y="459" text-anchor="middle" fill="#4B5563" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="500">dotnet build + Structure Gate</text>
+
+  <!-- Right arrow -->
+  <line x1="868" y1="432" x2="904" y2="432" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" />
+  <polyline points="897,425 905,432 897,439" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Right solid black card -->
+  <rect x="916" y="376" width="158" height="112" rx="14" fill="#0E1016" />
+  <text x="995" y="425" text-anchor="middle" fill="#FFFFFF" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="16" font-weight="700">Portfolio</text>
+  <text x="995" y="450" text-anchor="middle" fill="#A1A8B8" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="500">Verified .NET 10</text>
+</svg>
