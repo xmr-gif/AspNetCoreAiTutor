@@ -12,7 +12,7 @@
 
 ---
 
-## <img src="assets/icons/quickstart.svg" alt="" width="20" height="20" align="absmiddle" /> Quickstart (Under 2 Minutes)
+## <img src="assets/icons/quickstart.svg" alt="" width="24" height="24" align="absmiddle" /> Quickstart (Under 2 Minutes)
 
 **Prerequisite:** [.NET 10 SDK](https://dot.net) (also compatible with .NET 9 SDK).
 
@@ -35,7 +35,7 @@ Open AI Chat in Rider, Visual Studio, Cursor, VS Code, or Claude Desktop and say
 
 ---
 
-## <img src="assets/icons/tools.svg" alt="" width="20" height="20" align="absmiddle" /> Core Tools Reference
+## <img src="assets/icons/tools.svg" alt="" width="24" height="24" align="absmiddle" /> Core Tools Reference
 
 | Tool | Description | Parameters |
 | :--- | :--- | :--- |
@@ -49,7 +49,7 @@ Open AI Chat in Rider, Visual Studio, Cursor, VS Code, or Claude Desktop and say
 
 ---
 
-## <img src="assets/icons/ide.svg" alt="" width="20" height="20" align="absmiddle" /> IDE Configuration Reference
+## <img src="assets/icons/ide.svg" alt="" width="24" height="24" align="absmiddle" /> IDE Configuration Reference
 
 ### JetBrains Rider (`mcp.json`)
 `aspnetcore-ai-tutor init --rider` creates `mcp.json`:
@@ -97,7 +97,7 @@ Run `aspnetcore-ai-tutor init --claude` to configure `~/Library/Application Supp
 
 ---
 
-## <img src="assets/icons/docker.svg" alt="" width="20" height="20" align="absmiddle" /> Docker & Remote HTTP/SSE Hosting
+## <img src="assets/icons/docker.svg" alt="" width="24" height="24" align="absmiddle" /> Docker & Remote HTTP/SSE Hosting
 
 Run the server remotely over HTTP/SSE (`--transport http` or `--http`):
 ```bash
@@ -144,7 +144,7 @@ dotnet tool install -g --add-source ./nupkg AspNetCoreAiTutor
 
 ---
 
-## <img src="assets/icons/roadmap.svg" alt="" width="20" height="20" align="absmiddle" /> Curriculum Roadmap (13 Modules)
+## <img src="assets/icons/roadmap.svg" alt="" width="24" height="24" align="absmiddle" /> Curriculum Roadmap (13 Modules)
 
 1. **Layouts & Dashboard Architecture** — `_ViewStart`, `_Layout`, `@RenderBody`, `@RenderSection`, summary cards.
 2. **Forms, Model Binding, Validation & DTO Architecture** — ViewModels, Tag Helpers, Data Annotations, `IFormFile`, over-posting protection.
@@ -162,7 +162,7 @@ dotnet tool install -g --add-source ./nupkg AspNetCoreAiTutor
 
 ---
 
-## <img src="assets/icons/tests.svg" alt="" width="20" height="20" align="absmiddle" /> Running Tests
+## <img src="assets/icons/tests.svg" alt="" width="24" height="24" align="absmiddle" /> Running Tests
 
 Run the automated xUnit test suite (`CurriculumService`, `ProgressService`, `VerifierService` + `DotNetBuildRunner`, and `InitCommand`):
 

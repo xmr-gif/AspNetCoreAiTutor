@@ -1,11 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <line x1="4" y1="21" x2="4" y2="14" />
-  <line x1="4" y1="10" x2="4" y2="3" />
-  <line x1="12" y1="21" x2="12" y2="12" />
-  <line x1="12" y1="8" x2="12" y2="3" />
-  <line x1="20" y1="21" x2="20" y2="16" />
-  <line x1="20" y1="12" x2="20" y2="3" />
-  <line x1="1" y1="14" x2="7" y2="14" />
-  <line x1="9" y1="8" x2="15" y2="8" />
-  <line x1="17" y1="16" x2="23" y2="16" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="28" height="28" role="img" aria-label="tools">
+  <rect x="0.75" y="0.75" width="26.5" height="26.5" rx="7" fill="#512BD4" fill-opacity="0.14" stroke="#7C3AED" stroke-opacity="0.38" stroke-width="1.25" />
+  <g transform="translate(6, 6) scale(0.6667)" fill="none" stroke="#8B5CF6" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" />
+  </g>
 </svg>

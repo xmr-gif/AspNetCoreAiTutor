@@ -1,7 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <rect x="2" y="3" width="20" height="18" rx="2" ry="2" />
-  <line x1="2" y1="8" x2="22" y2="8" />
-  <polyline points="8 13 6 15 8 17" />
-  <polyline points="16 13 18 15 16 17" />
-  <line x1="13" y1="12" x2="11" y2="18" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="28" height="28" role="img" aria-label="ide">
+  <rect x="0.75" y="0.75" width="26.5" height="26.5" rx="7" fill="#512BD4" fill-opacity="0.14" stroke="#7C3AED" stroke-opacity="0.38" stroke-width="1.25" />
+  <g transform="translate(6, 6) scale(0.6667)" fill="none" stroke="#8B5CF6" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m18 16 4-4-4-4" />
+  <path d="m6 8-4 4 4 4" />
+  <path d="m14.5 4-5 16" />
+  </g>
 </svg>
