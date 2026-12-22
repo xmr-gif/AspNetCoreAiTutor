@@ -22,13 +22,13 @@
     <PackageProjectUrl>https://github.com/xmr-gif/AspNetCoreAiTutor</PackageProjectUrl>
     <RepositoryUrl>https://github.com/xmr-gif/AspNetCoreAiTutor</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageReadmeFile>NUGET_README.md</PackageReadmeFile>
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>aspnetcore-ai-tutor</ToolCommandName>
   </PropertyGroup>
 
   <ItemGroup>
-    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="NUGET_README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
   <ItemGroup>
